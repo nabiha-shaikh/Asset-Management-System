@@ -201,13 +201,13 @@ export function Shell({ user, onSignOut }) {
       const tag = document.activeElement?.tagName;
       if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
         e.preventDefault();
-        document.getElementById('globalSearch')?.focus();
+        document.getElementById(isEquipmentPortal ? 'equipmentRecordsSearch' : 'globalSearch')?.focus();
       }
       if (e.key === 'Escape') setQuery('');
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, []);
+  }, [isEquipmentPortal]);
 
   const meta = (isEquipmentPortal ? EQUIPMENT_ROUTE_META : ROUTE_META)[location.pathname] || {};
 
@@ -324,39 +324,41 @@ export function Shell({ user, onSignOut }) {
 
             <div className="topbar-spacer" />
 
-            <div className="search">
-              <Icon.search />
-              <input
-                id="globalSearch" type="search" autoComplete="off"
-                placeholder={isEquipmentPortal ? 'Find a section' : 'Find an asset, vendor or code'}
-                value={query} onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && query.trim().length >= 2 && !isEquipmentPortal) {
-                    navigate(`/reports/master?q=${encodeURIComponent(query.trim())}`);
-                    setQuery('');
-                  }
-                }}
-              />
-              <kbd>/</kbd>
-              {query.trim().length >= 2 && (
-                <div className="sr-results">
-                  {results.length ? (
-                    results.map((r, i) => (
-                      <div key={i} className="sr-item" onMouseDown={() => { navigate(r.to); setQuery(''); }}>
-                        <div>
-                          <div className="t">{r.title}</div>
-                          <div className="s">{r.sub}</div>
+            {!isEquipmentPortal && (
+              <div className="search">
+                <Icon.search />
+                <input
+                  id="globalSearch" type="search" autoComplete="off"
+                  placeholder="Find an asset, vendor or code"
+                  value={query} onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && query.trim().length >= 2) {
+                      navigate(`/reports/master?q=${encodeURIComponent(query.trim())}`);
+                      setQuery('');
+                    }
+                  }}
+                />
+                <kbd>/</kbd>
+                {query.trim().length >= 2 && (
+                  <div className="sr-results">
+                    {results.length ? (
+                      results.map((r, i) => (
+                        <div key={i} className="sr-item" onMouseDown={() => { navigate(r.to); setQuery(''); }}>
+                          <div>
+                            <div className="t">{r.title}</div>
+                            <div className="s">{r.sub}</div>
+                          </div>
                         </div>
+                      ))
+                    ) : (
+                      <div className="sr-empty">
+                        Nothing matches “{query}”. Press Enter to search the asset master.
                       </div>
-                    ))
-                  ) : (
-                    <div className="sr-empty">
-                      Nothing matches “{query}”. Press Enter to search the asset master.
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div style={{ position: 'relative' }}>
               <button className="biz-switch" onClick={() => setBizOpen((o) => !o)} aria-expanded={bizOpen}>

@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { Card, ErrorState, Icon, Loading, PageHead, useToast } from '../components/ui.jsx';
@@ -14,6 +14,7 @@ export default function EquipmentDetailPage() {
   const canAccess = user?.role === 'ADMIN' || user?.role === 'CONTROLLER';
   const [records, setRecords] = useState([]);
   const [fields, setFields] = useState([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -24,6 +25,14 @@ export default function EquipmentDetailPage() {
   const editRequest = useRef(0);
   const navigate = useNavigate();
   const isEx = sectionKey === 'ex-employees';
+  const nameFieldIndex = fields.findIndex((field) => isNameField(field.name));
+  const visibleRecords = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return records;
+    return records.filter((record) => fields.some((field, index) => (
+      !field.sensitive && String(record.values[index] || '').toLowerCase().includes(query)
+    )));
+  }, [records, fields, search]);
   // Assign an Ex-Employees record to a new employee.
   const [assign, setAssign] = useState(null); // { record, section, fields, values, nameIndex }
   const [assignLoading, setAssignLoading] = useState(false);
@@ -52,6 +61,7 @@ export default function EquipmentDetailPage() {
   useEffect(() => {
     setRecords([]);
     setFields([]);
+    setSearch('');
     setModalOpen(false);
     setEditing(null);
     setValues([]);
@@ -207,6 +217,18 @@ export default function EquipmentDetailPage() {
       <Card
         title={`${section.label} records`}
         sub={`${fields.length} fields. Values are encrypted in storage and not included in exports.`}
+        right={(
+          <input
+            id="equipmentRecordsSearch"
+            className="tsearch"
+            type="search"
+            autoComplete="off"
+            aria-label={`Search ${section.label} records`}
+            placeholder="Search users"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        )}
       >
         {loading ? (
           <Loading label="Loading records" />
@@ -217,17 +239,25 @@ export default function EquipmentDetailPage() {
             <table className="tbl">
               <thead>
                 <tr>
+                  {nameFieldIndex >= 0 && (
+                    <th className="equipment-name-col">{fields[nameFieldIndex].name}</th>
+                  )}
                   <th>Record</th>
-                  {fields.map((field) => <th key={field.id}>{field.name}</th>)}
+                  {fields.map((field, index) => index !== nameFieldIndex && (
+                    <th key={field.id}>{field.name}</th>
+                  ))}
                   <th>Last updated</th>
                   <th className="no-sort">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {records.length ? records.map((record, index) => (
+                {visibleRecords.length ? visibleRecords.map((record, index) => (
                   <tr key={record.id}>
-                    <td>Record {String(index + 1).padStart(3, '0')}</td>
-                    {fields.map((field, fieldIndex) => (
+                    {nameFieldIndex >= 0 && (
+                      <td className="equipment-name-col">{record.values[nameFieldIndex] || '—'}</td>
+                    )}
+                    <td>Record {String(records.indexOf(record) + 1).padStart(3, '0')}</td>
+                    {fields.map((field, fieldIndex) => fieldIndex !== nameFieldIndex && (
                       <td key={field.id}>
                         {record.values[fieldIndex] || '—'}
                       </td>
@@ -250,7 +280,9 @@ export default function EquipmentDetailPage() {
                 )) : (
                   <tr>
                     <td colSpan={fields.length + 3} style={{ textAlign: 'center', color: 'var(--ink-3)' }}>
-                      No records yet. Add a record to start filling these fields.
+                      {records.length
+                        ? 'No records match your search.'
+                        : 'No records yet. Add a record to start filling these fields.'}
                     </td>
                   </tr>
                 )}
@@ -390,4 +422,9 @@ export default function EquipmentDetailPage() {
       )}
     </div>
   );
+}
+
+function isNameField(name) {
+  const normalized = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return ['name', 'user name', 'employee name', 'full name', 'users deployed'].includes(normalized);
 }

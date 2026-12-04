@@ -1342,6 +1342,28 @@ table.tbl th {
   user-select: none;
 }
 
+table.tbl th.equipment-name-col {
+  left: 0;
+  z-index: 4;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+table.tbl td.equipment-name-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--surface);
+}
+
+table.tbl tbody tr:hover td.equipment-name-col {
+  background: var(--surface-2);
+}
+
 table.tbl th.no-sort {
   cursor: default
 }
