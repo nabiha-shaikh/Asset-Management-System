@@ -42,13 +42,6 @@ npm run dev                   # http://localhost:5173
 
 Vite proxies `/api` to port 4000 in development, so there is nothing else to configure.
 
-### Sign in
-
-| Email                   | Password     | Role       | Can do                              |
-| ----------------------- | ------------ | ---------- | ----------------------------------- |
-| admin@example.com       | admin1234    | ADMIN      | Everything, including business setup |
-| controller@example.com  | control1234  | CONTROLLER | Create assets and transactions       |
-| viewer@example.com      | viewer1234   | VIEWER     | Read and export only                 |
 
 Change these before the system goes anywhere near real data.
 
