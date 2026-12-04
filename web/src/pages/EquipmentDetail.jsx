@@ -239,10 +239,10 @@ export default function EquipmentDetailPage() {
             <table className="tbl">
               <thead>
                 <tr>
+                  <th className="equipment-record-col">Record</th>
                   {nameFieldIndex >= 0 && (
                     <th className="equipment-name-col">{fields[nameFieldIndex].name}</th>
                   )}
-                  <th>Record</th>
                   {fields.map((field, index) => index !== nameFieldIndex && (
                     <th key={field.id}>{field.name}</th>
                   ))}
@@ -253,10 +253,10 @@ export default function EquipmentDetailPage() {
               <tbody>
                 {visibleRecords.length ? visibleRecords.map((record, index) => (
                   <tr key={record.id}>
+                    <td className="equipment-record-col">Record {String(records.indexOf(record) + 1).padStart(3, '0')}</td>
                     {nameFieldIndex >= 0 && (
                       <td className="equipment-name-col">{record.values[nameFieldIndex] || '—'}</td>
                     )}
-                    <td>Record {String(records.indexOf(record) + 1).padStart(3, '0')}</td>
                     {fields.map((field, fieldIndex) => fieldIndex !== nameFieldIndex && (
                       <td key={field.id}>
                         {record.values[fieldIndex] || '—'}

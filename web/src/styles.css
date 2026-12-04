@@ -1342,17 +1342,34 @@ table.tbl th {
   user-select: none;
 }
 
-table.tbl th.equipment-name-col {
+table.tbl th.equipment-record-col,
+table.tbl td.equipment-record-col {
+  position: sticky;
   left: 0;
+  z-index: 1;
+  width: 112px;
+  min-width: 112px;
+  max-width: 112px;
+  background: var(--surface);
+}
+
+table.tbl th.equipment-record-col {
+  z-index: 4;
+  background: var(--surface-3);
+}
+
+table.tbl th.equipment-name-col {
+  left: 112px;
   z-index: 4;
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
+  background: var(--surface-3);
 }
 
 table.tbl td.equipment-name-col {
   position: sticky;
-  left: 0;
+  left: 112px;
   z-index: 1;
   max-width: 220px;
   overflow: hidden;
@@ -1360,6 +1377,7 @@ table.tbl td.equipment-name-col {
   background: var(--surface);
 }
 
+table.tbl tbody tr:hover td.equipment-record-col,
 table.tbl tbody tr:hover td.equipment-name-col {
   background: var(--surface-2);
 }
