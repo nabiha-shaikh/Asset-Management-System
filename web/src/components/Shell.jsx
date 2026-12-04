@@ -168,6 +168,7 @@ export function Shell({ user, onSignOut }) {
   const canUseEquipment = user?.role === 'ADMIN' || user?.role === 'CONTROLLER';
 
   const [railOpen, setRailOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState({});
   const [business, setBusiness] = useState('');
   const [query, setQuery] = useState('');
@@ -241,8 +242,8 @@ export function Shell({ user, onSignOut }) {
 
   return (
     <ScopeContext.Provider value={scopeValue}>
-      <div className="app">
-        <aside className={'rail' + (railOpen ? ' open' : '')}>
+      <div className={'app' + (sidebarCollapsed ? ' sidebar-collapsed' : '')}>
+        <aside id="appSidebar" className={'rail' + (railOpen ? ' open' : '')}>
           <div className="rail-brand">
             {activeBiz?.logo
   ? <img className="brand-logo" src={activeBiz.logo} alt="" />
@@ -309,6 +310,17 @@ export function Shell({ user, onSignOut }) {
 
         <div className="main">
           <header className="topbar">
+            <button
+              className="icon-btn sidebar-toggle"
+              type="button"
+              aria-controls="appSidebar"
+              aria-label={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
+              aria-expanded={!sidebarCollapsed}
+              title={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            >
+              <Icon.chev style={{ transform: sidebarCollapsed ? 'rotate(0deg)' : 'rotate(180deg)' }} />
+            </button>
             <button className="icon-btn rail-toggle" aria-label="Open menu" onClick={() => setRailOpen(true)}>
               <Icon.menu />
             </button>

@@ -206,7 +206,15 @@ a {
   top: 0;
   height: 100vh;
   z-index: 60;
-  transition: transform var(--dur) var(--ease);
+  transition: transform var(--dur) var(--ease), width var(--dur) var(--ease), flex-basis var(--dur) var(--ease);
+}
+
+@media (min-width:901px) {
+  .app.sidebar-collapsed .rail {
+    width: 0;
+    flex-basis: 0;
+    overflow: hidden;
+  }
 }
 
 .rail-brand {
@@ -626,6 +634,23 @@ a {
 
 .rail-toggle {
   display: none
+}
+
+.sidebar-toggle {
+  position: absolute;
+  top: 13px;
+  left: -16px;
+  z-index: 80;
+  display: grid;
+  transition: left var(--dur) var(--ease)
+}
+
+.app.sidebar-collapsed .sidebar-toggle {
+  left: 8px
+}
+
+.app.sidebar-collapsed .topbar {
+  padding-left: 52px
 }
 
 /* ---------- page ---------- */
@@ -2104,6 +2129,10 @@ tr.total-row td {
 }
 
 @media (max-width:900px) {
+  .sidebar-toggle {
+    display: none
+  }
+
   .rail {
     position: fixed;
     left: 0;
