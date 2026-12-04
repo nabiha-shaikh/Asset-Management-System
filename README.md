@@ -109,45 +109,7 @@ next year still shows the amount actually written out.
 
 ---
 
-## API
 
-All routes except `/api/health` and `/api/auth/login` need
-`Authorization: Bearer <token>`. Errors always come back as
-`{ message, fields? }`, where `fields` maps an input name to its message. The form
-engine reads it and highlights the input, so a validation rule only has to exist on
-the server to be enforced in the UI.
-
-| Method | Path                                          | Notes                             |
-| ------ | --------------------------------------------- | --------------------------------- |
-| POST   | `/api/auth/login`                             | returns `{ token, user }`         |
-| GET    | `/api/auth/me`                                |                                   |
-| GET    | `/api/master/businesses`                      |                                   |
-| GET,POST | `/api/master/asset-types`                   | POST needs CONTROLLER             |
-| GET,POST | `/api/master/authorities`                   | `?business=`                      |
-| GET,POST | `/api/master/vendors`                       | includes spend rollup             |
-| GET,POST | `/api/master/stations`                      | includes asset count and NBV      |
-| GET,POST | `/api/master/employees`                     |                                   |
-| GET    | `/api/assets`                                 | `?business= &assetType= &station= &status= &live= &q=` |
-| GET    | `/api/assets/next-code`                       | `?assetTypeId= &businessId=`      |
-| GET    | `/api/assets/:code`                           | full history                      |
-| POST   | `/api/assets`                                 | issues the code                   |
-| PATCH  | `/api/assets/:code`                           | detail, location, custodian only  |
-| GET,POST | `/api/transactions/activities`              | repair, sell, scrap               |
-| GET,POST | `/api/transactions/movements`               |                                   |
-| GET,POST | `/api/transactions/disposals`               |                                   |
-| GET    | `/api/transactions/disposals/impact/:code`    | `?recovery=` write-off preview    |
-| GET    | `/api/reports/overview`                       | dashboard                         |
-| GET    | `/api/reports/category`                       | RP-01                             |
-| GET    | `/api/reports/summary`                        | RP-02                             |
-| GET    | `/api/reports/master`                         | RP-03 and RP-07                   |
-| GET    | `/api/reports/vendors`                        | RP-08                             |
-| GET    | `/api/reports/stations`                       | RP-09                             |
-
-Movement, activity and disposal reports (RP-04, RP-05, RP-06) read the transaction
-list endpoints directly.
-
-Every report accepts `?business=` for the scope switch and `?asOf=YYYY-MM-DD` to
-value the register at a past date.
 
 ---
 
