@@ -1,0 +1,331 @@
+// Asset Register — PostgreSQL schema
+// Run: npx prisma migrate dev --name init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CONTROLLER
+  VIEWER
+}
+
+enum AssetStatus {
+  ACTIVE
+  IDLE
+  REPAIR
+  TRANSIT
+  SOLD
+  SCRAPPED
+  DISPOSED
+}
+
+enum ActivityType {
+  REPAIR
+  SELL
+  SCRAP
+}
+
+enum StationType {
+  OFFICE
+  OPERATIONS
+  WAREHOUSE
+  STORE
+  SITE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      Role     @default(CONTROLLER)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  /// Optional link to the person on the asset register. Login stays in this
+  /// table only, so there is never a second copy of a password anywhere.
+  employeeId String?   @unique
+  employee   Employee? @relation(fields: [employeeId], references: [id])
+
+  /// Companies this account may see. An empty list is deliberate and means no
+  /// restriction at all, which is how group-level finance and administrators are
+  /// represented — and what every account already on file looks like.
+  businesses Business[] @relation("UserBusinesses")
+}
+
+model Business {
+  id        String   @id @default(uuid())
+  code      String   @unique // AWM-IT
+  short     String // AWMIT — used inside asset codes
+  name      String
+  /// Data URL of the company mark, scaled to 256px by the browser before it is
+  /// sent. Kept in the row rather than on disk so a database backup carries the
+  /// branding with it and there is no uploads folder to keep in sync.
+  logo      String?  @db.Text
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  authorities     Authority[]
+  stations        Station[]
+  assets          Asset[]         @relation("AssetOwner")
+  procuredAssets  Asset[]         @relation("AssetProcurer")
+  movementsFrom   Movement[]      @relation("MoveFromCompany")
+  movementsTo     Movement[]      @relation("MoveToCompany")
+  sequences       CodeSequence[]
+  users           User[]          @relation("UserBusinesses")
+}
+
+model AssetType {
+  id        String   @id @default(uuid())
+  code      String   @unique // LAP — becomes the asset code prefix
+  name      String
+  depRate   Decimal  @db.Decimal(5, 2) // default annual % applied to new assets
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  assets    Asset[]
+  sequences CodeSequence[]
+}
+
+/// One running number per asset type + business pair. Codes are never reused.
+model CodeSequence {
+  id          String    @id @default(uuid())
+  assetTypeId String
+  businessId  String
+  next        Int       @default(1)
+
+  assetType AssetType @relation(fields: [assetTypeId], references: [id], onDelete: Cascade)
+  business  Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([assetTypeId, businessId])
+}
+
+model Authority {
+  id         String   @id @default(uuid())
+  name       String
+  title      String
+  businessId String
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  business  Business   @relation(fields: [businessId], references: [id])
+  assets    Asset[]
+  activities Activity[]
+  movements Movement[]
+  disposals Disposal[]
+
+  @@index([businessId])
+}
+
+model Vendor {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  contact     String
+  ntn         String?
+  address     String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  assets     Asset[]
+  activities Activity[]
+}
+
+model Station {
+  id         String      @id @default(uuid())
+  name       String
+  type       StationType @default(OFFICE)
+  city       String
+  address    String?
+  businessId String
+  active     Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+
+  business       Business   @relation(fields: [businessId], references: [id])
+  assetsHere     Asset[]    @relation("AssetCurrentStation")
+  assetsPrevious Asset[]    @relation("AssetPreviousStation")
+  movementsFrom  Movement[] @relation("MoveFromStation")
+  movementsTo    Movement[] @relation("MoveToStation")
+
+  @@index([businessId])
+}
+
+model Employee {
+  id          String   @id @default(uuid())
+  /// Payroll number. Exactly ten digits and unique company-wide. Nullable in the
+  /// column because the people already on the register predate the field — the
+  /// form still insists on it, so anything entered from now on carries one.
+  empCode     String?  @unique
+  name        String
+  designation String
+  dept        String
+  /// Work email for the office directory. Contact detail only — it is not what
+  /// anyone signs in with. Portal access lives in the User table.
+  email       String?  @unique
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  user       User?
+  custodyOf  Asset[]
+  arranged   Activity[]
+  movedTo    Movement[] @relation("MoveToEmployee")
+}
+
+model Asset {
+  id                String      @id @default(uuid())
+  code              String      @unique // LAP-AWMIT-0004
+  assetTypeId       String
+  businessId        String
+  currentStationId  String
+  previousStationId String?
+  employeeId        String
+  officeLocation    String
+  laptopName        String?
+  detail            String?
+
+  procurementDate   DateTime    @db.Date
+  procureCompanyId  String
+  procureVoucherNo  String
+  vendorId          String
+  approvedById      String
+
+  cost              Decimal     @db.Decimal(16, 2)
+  depRate           Decimal     @db.Decimal(5, 2) // annual %, straight line
+  salvageValue      Decimal     @db.Decimal(16, 2) @default(0)
+
+  status            AssetStatus @default(ACTIVE)
+  active            Boolean     @default(true)
+
+  createdDate       DateTime    @db.Date
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  assetType       AssetType @relation(fields: [assetTypeId], references: [id])
+  business        Business  @relation("AssetOwner", fields: [businessId], references: [id])
+  procureCompany  Business  @relation("AssetProcurer", fields: [procureCompanyId], references: [id])
+  currentStation  Station   @relation("AssetCurrentStation", fields: [currentStationId], references: [id])
+  previousStation Station?  @relation("AssetPreviousStation", fields: [previousStationId], references: [id])
+  employee        Employee  @relation(fields: [employeeId], references: [id])
+  vendor          Vendor    @relation(fields: [vendorId], references: [id])
+  approvedBy      Authority @relation(fields: [approvedById], references: [id])
+
+  activities Activity[]
+  movements  Movement[]
+  disposals  Disposal[]
+  credentials AssetCredentials?
+
+  @@index([businessId])
+  @@index([assetTypeId])
+  @@index([currentStationId])
+  @@index([status])
+}
+
+model AssetCredentials {
+  id            String   @id @default(uuid())
+  assetId       String   @unique
+  encryptedData String   @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+}
+
+model EquipmentDetailRecord {
+  id            String   @id @default(uuid())
+  section       String
+  encryptedData String   @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([section, createdAt])
+}
+
+model EquipmentDetailField {
+  id        String   @id @default(uuid())
+  section   String
+  name      String
+  position  Int
+  createdAt DateTime @default(now())
+
+  @@unique([section, name])
+  @@unique([section, position])
+}
+
+model Activity {
+  id           String       @id @default(uuid())
+  assetId      String
+  type         ActivityType
+  date         DateTime     @db.Date
+  description  String
+  approvedById String
+  vendorId     String?
+  procureById  String? // employee who arranged it
+  voucherRef   String?
+  jvRef        String?
+  cost         Decimal      @db.Decimal(16, 2) @default(0)
+  createdAt    DateTime     @default(now())
+    voidedAt     DateTime?
+  voidReason   String?
+
+  asset      Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  approvedBy Authority @relation(fields: [approvedById], references: [id])
+  vendor     Vendor?   @relation(fields: [vendorId], references: [id])
+  procureBy  Employee? @relation(fields: [procureById], references: [id])
+
+  @@index([assetId])
+  @@index([date])
+}
+
+model Movement {
+  id            String   @id @default(uuid())
+  assetId       String
+  date          DateTime @db.Date
+  description   String
+  approvedById  String
+  fromStationId String
+  toStationId   String
+  fromCompanyId String
+  toCompanyId   String
+  toEmployeeId  String?
+  cost          Decimal  @db.Decimal(16, 2) @default(0)
+  jvRef         String?
+  createdAt     DateTime @default(now())
+    voidedAt     DateTime?
+  voidReason   String?
+
+  asset       Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  approvedBy  Authority @relation(fields: [approvedById], references: [id])
+  fromStation Station   @relation("MoveFromStation", fields: [fromStationId], references: [id])
+  toStation   Station   @relation("MoveToStation", fields: [toStationId], references: [id])
+  fromCompany Business  @relation("MoveFromCompany", fields: [fromCompanyId], references: [id])
+  toCompany   Business  @relation("MoveToCompany", fields: [toCompanyId], references: [id])
+  toEmployee  Employee? @relation("MoveToEmployee", fields: [toEmployeeId], references: [id])
+
+  @@index([assetId])
+  @@index([date])
+}
+
+model Disposal {
+  id           String   @id @default(uuid())
+  assetId      String
+  date         DateTime @db.Date
+  description  String
+  approvedById String
+  cost         Decimal  @db.Decimal(16, 2) @default(0) // recovery or collection charge
+  writtenOut   Decimal  @db.Decimal(16, 2) @default(0) // NBV frozen at disposal date
+  createdAt    DateTime @default(now())
+    voidedAt     DateTime?
+  voidReason   String?
+
+  asset      Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  approvedBy Authority @relation(fields: [approvedById], references: [id])
+
+  @@index([assetId])
+}

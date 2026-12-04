@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+
+# Database backups and exports never go to GitHub
+*.dump
+*.sql
+*.backup
+*.xlsx
+*.csv
+# ...but Prisma migrations are code and must be committed
+!server/prisma/migrations/**/migration.sql
+
+# Notes - how to run locally:
+# backend : cd C:\Users\xpertsglobal\Desktop\asset-register-main\server
+#           npm run dev
+# frontend : cd C:\Users\xpertsglobal\Desktop\asset-register-main\web
+#            npm run dev
