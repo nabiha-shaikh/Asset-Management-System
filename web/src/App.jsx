@@ -7,6 +7,8 @@ import Overview from './pages/Overview.jsx';
 import EquipmentDetailPage from './pages/EquipmentDetail.jsx';
 import EquipmentDetailSettings from './pages/EquipmentDetailSettings.jsx';
 import UsersPage from './pages/users.jsx';
+import AssetDetailPage from './pages/AssetDetail.jsx';
+import AssetLabelsPage from './pages/AssetLabels.jsx';
 import {
   AssetTypesPage, AuthoritiesPage, BusinessesPage, EmployeesPage, StationsPage, VendorsPage,
 } from './pages/master.jsx';
@@ -34,7 +36,9 @@ function Gate() {
       <Routes>
         <Route element={<Shell user={user} onSignOut={signOut} />}>
           <Route index element={<Overview />} />
-
+          
+          <Route path="assets/:code" element={<AssetDetailPage />} />
+          <Route path="labels" element={<AssetLabelsPage />} />
           <Route path="master/asset-types" element={<AssetTypesPage />} />
           <Route path="master/authorities" element={<AuthoritiesPage />} />
           <Route path="master/vendors" element={<VendorsPage />} />

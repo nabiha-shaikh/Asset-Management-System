@@ -1,4 +1,5 @@
 import { code39 } from '../lib/barcode.js';
+import { AssetQrCode } from './AssetQrCode.jsx';
 
 /**
  * The riveted asset tag. Renders live while the entry form is being filled and
@@ -33,6 +34,12 @@ export function TagPlate({ code, org, category, acquired, custodian, station }) 
         <div className="tag-bars empty">Enter the asset code</div>
       )}
 
+      {code && (
+        <div className="tag-qr" aria-label="Asset QR code">
+          <AssetQrCode code={code} size={88} />
+        </div>
+      )}
+      
       <div className="tag-meta">
         <div><div className="k">Category</div><div className="v">{category || '—'}</div></div>
         <div><div className="k">Acquired</div><div className="v">{acquired || '—'}</div></div>

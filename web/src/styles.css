@@ -2453,3 +2453,94 @@ tr.total-row td {
   min-width: 150px;
   background: var(--surface)
 }
+
+/* QR on the single-asset tag */
+.tag-qr {
+  width: max-content;
+  margin: 6px auto;
+  padding: 4px;
+  background: #fff;
+  border-radius: 4px;
+}
+
+.tag-qr svg {
+  display: block;
+}
+
+/* QR label preview on screen */
+.asset-qr-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.asset-qr-label {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 110px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: #111;
+  overflow: hidden;
+}
+
+.asset-qr-label > svg {
+  display: block;
+  width: 25mm !important;
+  height: 25mm !important;
+  flex: 0 0 25mm;
+}
+
+.asset-qr-label-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.asset-qr-label-text span {
+  font-size: 11px;
+}
+
+/* A4 print layout: three columns and eight rows */
+@media print {
+  .asset-label-page .page-head,
+  .asset-label-print-note {
+    display: none !important;
+  }
+
+  .asset-qr-sheet {
+    display: grid !important;
+    grid-template-columns: repeat(3, 63.3mm);
+    grid-auto-rows: 33.9mm;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .asset-qr-label {
+    width: 63.3mm;
+    height: 33.9mm;
+    min-height: 0;
+    padding: 1.5mm;
+    border: 0;
+    border-radius: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .asset-qr-label > svg {
+    width: 23mm !important;
+    height: 23mm !important;
+    flex-basis: 23mm;
+  }
+
+  .asset-qr-label-text span {
+    font-size: 8pt;
+  }
+}

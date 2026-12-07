@@ -42,7 +42,7 @@ router.post('/login', authLimiter, wrap(async (req, res) => {
     where: { email: parsed.data.email.toLowerCase() },
   });
 
-  // Password sahi na ho ya account band ho to ek hi error dikhayein.
+  // Use the same error when the password is wrong or the account is inactive.
   const passwordIsCorrect =
     user && user.active && await verify(parsed.data.password, user.password);
 
@@ -50,7 +50,7 @@ router.post('/login', authLimiter, wrap(async (req, res) => {
     throw new HttpError(401, 'That email and password combination did not work.');
   }
 
-  // Is user ka purana, abhi tak use na hua code hata dein.
+  // Remove this user's previous unused code.
   await db.loginChallenge.deleteMany({
     where: { userId: user.id },
   });
@@ -65,7 +65,7 @@ router.post('/login', authLimiter, wrap(async (req, res) => {
   });
 
   try {
-    // Code usi email par jayega jo is user ke account mein saved hai.
+    // Send the code to the email address saved for this user.
     await sendLoginCode(user.email, code);
   } catch (error) {
     console.error('Could not send sign-in code email:', error);
@@ -77,7 +77,7 @@ router.post('/login', authLimiter, wrap(async (req, res) => {
     throw new HttpError(503, 'Could not send the sign-in code. Please try again later.');
   }
 
-  // Is point par login complete nahi: abhi user ko code dalna hoga.
+  // Login is not complete yet; the user must enter the code.
   res.json({
     challengeId: challenge.id,
     message: 'A sign-in code was sent to your email.',
@@ -127,7 +127,7 @@ router.post('/verify-2fa', authLimiter, wrap(async (req, res) => {
     throw new HttpError(401, 'The code is incorrect. Check it and try again.');
   }
 
-  // Code sirf ek baar use ho sake.
+  // A code can only be used once.
   const markedUsed = await db.loginChallenge.updateMany({
     where: {
       id: challenge.id,
@@ -152,7 +152,7 @@ router.post('/verify-2fa', authLimiter, wrap(async (req, res) => {
     throw new HttpError(401, 'This account is no longer active.');
   }
 
-  // Token sirf password aur email code, dono sahi hone ke baad milta hai.
+  // Issue a token only after both the password and email code are correct.
   res.json({
     token: sign(user),
     user: {

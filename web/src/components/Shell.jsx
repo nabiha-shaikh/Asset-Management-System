@@ -32,6 +32,7 @@ export const NAV = [
       { path: '/transactions/activity', label: 'Repair, sell or scrap', code: 'TX-02' },
       { path: '/transactions/movement', label: 'Move an asset', code: 'TX-03' },
       { path: '/transactions/disposal', label: 'Dispose of an asset', code: 'TX-04' },
+      { path: '/labels', label: 'Print QR labels', code: 'TX-05' },
     ],
   },
   {
@@ -482,7 +483,7 @@ export function AuthProvider({ children }) {
       code,
     });
 
-    // Password aur email-code dono sahi hon tabhi login save hota hai.
+    // Save the login only after both the password and email code are correct.
     setToken(token);
     setUser(signedInUser);
     return signedInUser;
