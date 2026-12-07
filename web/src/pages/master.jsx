@@ -46,7 +46,10 @@ function useEditable() {
 export function AssetTypesPage() {
   const toast = useToast();
   const ref = useReference();
+  const { business } = useScope();
   const { data, loading, error, reload } = useResource('/master/asset-types');
+  const bizShort = business ? ref.businessById?.[business]?.short : '';
+  const typeRows = (data || []).filter((t) => !bizShort || !t.code.includes('-') || t.code.endsWith(`-${bizShort}`));
   const { editing, start, stop, formKey } = useEditable();
 
   return (
@@ -121,7 +124,7 @@ export function AssetTypesPage() {
         <DataTable
           title="Asset types on file"
           sub="The last part of each prefix is the business the type belongs to."
-          rows={data || []} loading={loading} error={error} onRetry={reload}
+          rows={typeRows} loading={loading} error={error} onRetry={reload}
           defaultSort="name"
           columns={[
             { key: 'code', label: 'Prefix', cls: 'code' },

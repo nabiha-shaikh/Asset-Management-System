@@ -234,7 +234,8 @@ export function ActivityPage() {
   const toast = useToast();
   const ref = useReference();
   const [tick, setTick] = useState(0);
-  const { data: live } = useResource('/assets', { live: 'true', k: tick });
+  const { business } = useScope();
+  const { data: live } = useResource('/assets', { live: 'true', business, k: tick });
 
   const assetOptions = (live || []).map((a) => ({ value: a.code, label: `${a.code} · ${a.assetType.name}` }));
 
@@ -335,7 +336,8 @@ export function MovementPage() {
   const ref = useReference();
   const [tick, setTick] = useState(0);
   const [values, setValues] = useState({});
-  const { data: live } = useResource('/assets', { live: 'true', k: tick });
+  const { business } = useScope();
+  const { data: live } = useResource('/assets', { live: 'true', business, k: tick });
 
   const asset = (live || []).find((a) => a.code === values.assetCode);
   const assetOptions = (live || []).map((a) => ({ value: a.code, label: `${a.code} · ${a.assetType.name}` }));
@@ -449,7 +451,8 @@ export function DisposalPage() {
   const [values, setValues] = useState({});
   const [impact, setImpact] = useState(null);
 
-  const { data: assets } = useResource('/assets', { k: tick });
+  const { business } = useScope();
+  const { data: assets } = useResource('/assets', { business, k: tick });
   const options = (assets || [])
     .filter((a) => a.status !== 'DISPOSED')
     .map((a) => ({ value: a.code, label: `${a.code} · ${a.assetType.name}` }));

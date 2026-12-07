@@ -268,6 +268,24 @@ export function Shell({ user, onSignOut }) {
             </button>
           </div>
 
+          {/* The two portals. The menu below changes with the one that is open. */}
+          <div className="rail-portals">
+            <NavLink
+              to="/"
+              className={() => 'rail-group-head rail-portal' + (!isEquipmentPortal ? ' active' : '')}
+            >
+              <Icon.box width={15} height={15} /><span>Company asset</span>
+            </NavLink>
+            {canUseEquipment && (
+              <NavLink
+                to="/equipment/employee-detail"
+                className={() => 'rail-group-head rail-portal' + (isEquipmentPortal ? ' active' : '')}
+              >
+                <Icon.lock /><span>Credentials</span>
+              </NavLink>
+            )}
+          </div>
+
           <nav className="rail-scroll">
             {(isEquipmentPortal && canUseEquipment
               ? EQUIPMENT_NAV.filter((g) => !g.adminOnly || user?.role === 'ADMIN')
@@ -387,12 +405,13 @@ export function Shell({ user, onSignOut }) {
               </div>
             )}
 
+            {!isEquipmentPortal && (
             <div style={{ position: 'relative' }}>
-              <button className="biz-switch" onClick={() => setBizOpen((o) => !o)} aria-expanded={bizOpen}>
+              <button className="biz-switch" onClick={() => setBizOpen((o) => !o)} aria-expanded={bizOpen} title="Show data for one business">
                 {activeBiz?.logo
                   ? <img className="biz-logo" src={activeBiz.logo} alt="" />
                   : <span className="dot" />}
-                <span>{isEquipmentPortal ? 'Credentials' : activeBiz ? activeBiz.name : 'Company asset'}</span>
+                <span>{activeBiz ? `${activeBiz.name} ${activeBiz.short}` : 'All businesses'}</span>
                 <Icon.chev style={{ transform: bizOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
               </button>
 
@@ -401,30 +420,28 @@ export function Shell({ user, onSignOut }) {
                   {/* Full-screen catcher, so clicking anywhere else closes the menu. */}
                   <div style={{ position: 'fixed', inset: 0, zIndex: 70 }} onClick={() => setBizOpen(false)} />
                   <div className="sr-results" style={{ left: 'auto', right: 0, top: 40, width: 268, zIndex: 80 }}>
-                    <div
-                      className="sr-item"
-                      onClick={() => { setBusiness(''); navigate('/'); setBizOpen(false); }}
-                      style={!isEquipmentPortal ? { background: 'var(--surface-2)' } : undefined}
-                    >
-                      <div>
-                        <div className="t" style={{ fontWeight: !isEquipmentPortal ? 600 : 500 }}>Company asset</div>
-                      </div>
-                    </div>
-                    {canUseEquipment && (
-                      <div
-                        className="sr-item"
-                        onClick={() => { setBusiness(''); navigate('/equipment/employee-detail'); setBizOpen(false); }}
-                        style={isEquipmentPortal ? { background: 'var(--surface-2)' } : undefined}
-                      >
-                        <div>
-                          <div className="t" style={{ fontWeight: isEquipmentPortal ? 600 : 500 }}>Credentials</div>
+                    {[{ id: '', name: 'All businesses', short: '' }, ...(ref.businesses || [])].map((b) => {
+                      const selected = business === b.id;
+                      return (
+                        <div
+                          key={b.id || 'all'}
+                          className="sr-item"
+                          onClick={() => { setBusiness(b.id); setBizOpen(false); }}
+                          style={selected ? { background: 'var(--surface-2)' } : undefined}
+                        >
+                          <div>
+                            <div className="t" style={{ fontWeight: selected ? 600 : 500 }}>
+                              {b.name}{b.short ? ` ${b.short}` : ''}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      );
+                    })}
                   </div>
                 </>
               )}
             </div>
+            )}
 
             <button className="icon-btn" title="Switch theme" aria-label="Switch theme"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
