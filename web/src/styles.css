@@ -47,7 +47,7 @@
   --shadow-2: 0 4px 14px rgba(15, 24, 32, .08), 0 1px 3px rgba(15, 24, 32, .06);
   --shadow-3: 0 18px 44px rgba(10, 36, 54, .20);
 
-  --rail-w: 252px;
+  --rail-w: 284px;
   --dur: .22s;
   --ease: cubic-bezier(.4, .05, .15, 1);
 }
@@ -637,20 +637,21 @@ a {
 }
 
 .sidebar-toggle {
-  position: absolute;
-  top: 13px;
-  left: -16px;
-  z-index: 80;
-  display: grid;
-  transition: left var(--dur) var(--ease)
+  display: grid
 }
 
-.app.sidebar-collapsed .sidebar-toggle {
-  left: 8px
+/* Hide-sidebar button in the brand row, at the right of the name. */
+.rail-collapse {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  margin-left: auto;
+  color: var(--rail-ink-dim);
+  border-color: var(--rail-line);
 }
 
-.app.sidebar-collapsed .topbar {
-  padding-left: 52px
+.rail-collapse:hover {
+  color: #fff;
 }
 
 /* ---------- page ---------- */
@@ -2129,7 +2130,8 @@ tr.total-row td {
 }
 
 @media (max-width:900px) {
-  .sidebar-toggle {
+  .sidebar-toggle,
+  .rail-collapse {
     display: none
   }
 

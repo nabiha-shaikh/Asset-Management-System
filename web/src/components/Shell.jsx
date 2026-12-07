@@ -254,6 +254,18 @@ export function Shell({ user, onSignOut }) {
               <strong>{activeBiz ? activeBiz.name : 'Asset Management System'}</strong>
               <span>{activeBiz ? activeBiz.short : 'Xperts Global & Corporation'}</span>
             </div>
+            {/* Collapse button sits beside the brand while the sidebar is open. */}
+            <button
+              className="icon-btn rail-collapse"
+              type="button"
+              aria-controls="appSidebar"
+              aria-label="Hide sidebar"
+              aria-expanded={!sidebarCollapsed}
+              title="Hide sidebar"
+              onClick={() => setSidebarCollapsed(true)}
+            >
+              <Icon.chev style={{ transform: 'rotate(180deg)' }} />
+            </button>
           </div>
 
           <nav className="rail-scroll">
@@ -310,17 +322,20 @@ export function Shell({ user, onSignOut }) {
 
         <div className="main">
           <header className="topbar">
-            <button
-              className="icon-btn sidebar-toggle"
-              type="button"
-              aria-controls="appSidebar"
-              aria-label={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
-              aria-expanded={!sidebarCollapsed}
-              title={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
-              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-            >
-              <Icon.chev style={{ transform: sidebarCollapsed ? 'rotate(0deg)' : 'rotate(180deg)' }} />
-            </button>
+            {/* Once the sidebar is hidden, the button to bring it back sits in the top bar. */}
+            {sidebarCollapsed && (
+              <button
+                className="icon-btn sidebar-toggle"
+                type="button"
+                aria-controls="appSidebar"
+                aria-label="Show sidebar"
+                aria-expanded={false}
+                title="Show sidebar"
+                onClick={() => setSidebarCollapsed(false)}
+              >
+                <Icon.chev />
+              </button>
+            )}
             <button className="icon-btn rail-toggle" aria-label="Open menu" onClick={() => setRailOpen(true)}>
               <Icon.menu />
             </button>
