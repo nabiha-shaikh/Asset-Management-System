@@ -118,11 +118,7 @@ export default function SignIn() {
           </div>
 
           <div className="card-foot">
-            {!challengeId ? (
-              <span style={{ fontSize: 11.5, color: 'var(--ink-3)' }}>
-                Seeded demo: admin@example.com / admin1234
-              </span>
-            ) : (
+            {challengeId && (
               <button className="btn" type="button" onClick={goBack} disabled={busy}>
                 Back
               </button>

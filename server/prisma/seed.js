@@ -7,6 +7,17 @@ const pad = (n) => String(n).padStart(4, '0');
 const date = (s) => new Date(s + 'T00:00:00.000Z');
 
 async function main() {
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminName = process.env.SEED_ADMIN_NAME?.trim();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+
+  const validAdminEmail = adminEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail);
+  if (!validAdminEmail || !adminName || !adminPassword || adminPassword.length < 12) {
+    throw new Error(
+      'Set a valid SEED_ADMIN_EMAIL, SEED_ADMIN_NAME, and a SEED_ADMIN_PASSWORD of at least 12 characters in server/.env before seeding.'
+    );
+  }
+
   console.log('Clearing existing data…');
   await db.disposal.deleteMany();
   await db.movement.deleteMany();
@@ -61,21 +72,12 @@ async function main() {
   ]) employees[key] = await db.employee.create({ data: { name, designation, dept, email } });
 
   /* ---------------------------------------------------------------- users -- */
-  // Portal accounts are managed on their own screen. Two of these are linked to
-  // people in the employee directory, which is the usual arrangement.
-  await db.user.create({
-    data: { email: 'admin@example.com', name: 'M. Abdullah', role: 'ADMIN', password: await bcrypt.hash('admin1234', 10) },
-  });
   await db.user.create({
     data: {
-      email: 'controller@example.com', name: 'Usman Tariq', role: 'CONTROLLER',
-      password: await bcrypt.hash('control1234', 10), employeeId: employees.E3.id,
-    },
-  });
-  await db.user.create({
-    data: {
-      email: 'viewer@example.com', name: 'Ayesha Siddiqui', role: 'VIEWER',
-      password: await bcrypt.hash('viewer1234', 10), employeeId: employees.E2.id,
+      email: adminEmail,
+      name: adminName,
+      role: 'ADMIN',
+      password: await bcrypt.hash(adminPassword, 10),
     },
   });
 
@@ -256,7 +258,7 @@ async function main() {
 
   const total = await db.asset.count();
   console.log(`Seeded ${total} assets, ${Object.keys(vendors).length} vendors, ${Object.keys(stations).length} stations.`);
-  console.log('Sign in with admin@example.com / admin1234');
+  console.log(`Initial administrator created for ${adminEmail}.`);
 }
 
 main()

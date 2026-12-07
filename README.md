@@ -70,8 +70,14 @@ Generate a private encryption key with:
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 ```
 
+Before seeding, set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_NAME`, and
+`SEED_ADMIN_PASSWORD` in `server/.env`. Use an email address the administrator
+can access for sign-in verification, and a unique password of at least 12
+characters. These values are used to create the initial Administrator account;
+they are not stored in the source code.
+
 From the `server` directory, install dependencies, apply local migrations, seed
-optional demo data, and start the API:
+the development data, and start the API:
 
 ```bash
 npm install
@@ -81,7 +87,9 @@ npm run dev
 ```
 
 The API starts at `http://localhost:4000`. The seed command is for development
-data; review or remove seeded accounts before production.
+data. It clears and recreates the database contents, including sample assets,
+and creates only the initial Administrator specified by `SEED_ADMIN_*`. Never
+run it against a production database.
 
 ### 3. Start the web application
 
