@@ -34,7 +34,7 @@ export function RegisterAssetPage() {
   };
   const cancelEdit = () => { setEditing(null); setTick((n) => n + 1); };
 
-  // The code comes from the barcode sticker on the item, typed or scanned in.
+  // The code comes from the asset code on the item, typed or scanned in.
   const typedCode = String(values.code ?? editing?.code ?? '').trim().toUpperCase();
   const code = /^[A-Z0-9][A-Z0-9.-]*$/.test(typedCode) ? typedCode : null;
 
@@ -74,7 +74,7 @@ export function RegisterAssetPage() {
               cardTitle={editing ? `Edit ${editing.code}` : 'Asset details'}
               cardSub={editing
                 ? 'Correcting cost, rate or procurement date rewrites every past report, so those three need a written reason.'
-                : 'Start with the code on the barcode sticker. Fields marked * are required.'}
+                : 'Enter the asset code. Its QR code will be generated automatically. Fields marked * are required.'}
               submitLabel={editing ? 'Save changes' : 'Register asset'}
               initial={editing ? {
                 code: editing.code,
@@ -94,7 +94,7 @@ export function RegisterAssetPage() {
               onChange={setValues}
               fields={[
                 {
-                  name: 'code', label: 'Asset code (barcode)', type: 'text', required: true, mono: true, span: 3,
+                  name: 'code', label: 'Asset code', type: 'text', required: true, mono: true, span: 3,
                   noEnter: true,
                   placeholder: type
                     ? `Scan or type the code on the sticker, e.g. ${type.code}-0001`
@@ -107,7 +107,7 @@ export function RegisterAssetPage() {
                   disabled: Boolean(editing),
                   validate: (v, all) => {
                     const val = String(v || '').trim().toUpperCase();
-                    if (!val) return 'Enter the code from the barcode sticker.';
+                    if (!val) return 'Enter the asset code.';
                     if (!/^[A-Z0-9][A-Z0-9.-]*$/.test(val)) return 'Use letters, digits, dash or dot only. No spaces.';
                     if (val.length > 40) return 'Keep the code under 40 characters.';
                     const t = ref.typeById?.[all?.assetTypeId];

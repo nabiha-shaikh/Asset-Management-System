@@ -1,145 +1,206 @@
 # Asset Register
 
-Fixed asset management for multi-company groups. React on the front, Node and Express
-on the API, PostgreSQL through Prisma underneath.
+Fixed asset management for multi-company groups. The application uses React for
+the web interface, Node.js and Express for the API, and PostgreSQL through Prisma.
 
-Same screens and same design as the prototype: master data, four transaction forms,
-nine reports, live asset tags with scannable Code 39 barcodes, and straight line
-depreciation calculated on the server.
+## Features
 
----
+- Manage assets, businesses, asset types, vendors, employees, stations, and authorities.
+- Record repairs, movements, disposals, and other asset transactions.
+- View asset registers and reports, and export table data to CSV.
+- Generate a QR code from each asset code. The QR code links to the asset page.
+- Print all asset QR labels on a generic A4, 3-column by 8-row layout, or save them
+  as a PDF through the browser print dialog.
+- Require a password and a six-digit email verification code when portal users sign in.
+- Restrict user access by role and, where configured, by business.
 
-## Running it
+## Requirements
 
-You need Node 20 or newer and either Docker or a local PostgreSQL 14+.
+- Node.js 20 or newer
+- PostgreSQL 14 or newer, either local or hosted
+- Docker, if you want to run the included local PostgreSQL container
 
-### 1. Database
+## Local setup
+
+### 1. Start PostgreSQL
+
+From the project root:
 
 ```bash
-docker compose up -d          # starts postgres on 5432
+docker compose up -d
 ```
 
-Or point `DATABASE_URL` at any existing PostgreSQL instance.
+Alternatively, use an existing PostgreSQL database and set its connection string
+as `DATABASE_URL` in `server/.env`.
 
-### 2. API
+### 2. Configure and start the API
+
+Copy `server/.env.example` to `server/.env`. Use `copy` instead of `cp` in
+Windows Command Prompt:
 
 ```bash
 cd server
-cp .env.example .env          # then set JWT_SECRET to something long and random
-npm install
-npx prisma migrate dev --name init
-npm run seed                  # 26 assets across 3 companies, plus three user accounts
-npm run dev                   # http://localhost:4000
+cp .env.example .env
 ```
 
-### 3. Web
+Set the required values in `server/.env`:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `JWT_SECRET` | Private signing key for login tokens |
+| `CREDENTIALS_ENCRYPTION_KEY` | Private 32-byte Base64 key for encrypted asset credentials |
+| `PORT` | API port; defaults to `4000` |
+| `CORS_ORIGIN` | Web application origin; local default is `http://localhost:5173` |
+| `SMTP_HOST` | Outgoing email server; for Google Workspace, use `smtp.gmail.com` |
+| `SMTP_PORT` | SMTP port; Google Workspace commonly uses `587` |
+| `SMTP_SECURE` | Use `false` with port `587` |
+| `SMTP_USER` | Sender mailbox used to send verification emails |
+| `SMTP_PASS` | App password or other SMTP credential for the sender mailbox |
+| `SMTP_FROM` | Email address shown as the sender |
+
+For Google Workspace, `SMTP_USER` and `SMTP_FROM` should be the sender mailbox.
+Use a Google App Password if your Workspace administrator allows it; do not use
+the normal Google account password. Keep the real SMTP credential only in
+`server/.env`. Never commit `.env` or paste credentials into source files.
+
+Generate a private encryption key with:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+```
+
+From the `server` directory, install dependencies, apply local migrations, seed
+optional demo data, and start the API:
+
+```bash
+npm install
+npx prisma migrate dev
+npm run seed
+npm run dev
+```
+
+The API starts at `http://localhost:4000`. The seed command is for development
+data; review or remove seeded accounts before production.
+
+### 3. Start the web application
+
+Open a second terminal:
 
 ```bash
 cd web
 npm install
-npm run dev                   # http://localhost:5173
+npm run dev
 ```
 
-Vite proxies `/api` to port 4000 in development, so there is nothing else to configure.
+The web application starts at `http://localhost:5173`. Vite proxies `/api`
+requests to the local API on port `4000`.
 
+## QR codes and printed labels
 
-Change these before the system goes anywhere near real data.
+The existing unique asset `code` is used to create each QR code. The QR value is
+a link to `/assets/<asset-code>` on the current web origin. The QR image is
+generated when needed; no QR image or extra QR field is stored in the database.
 
----
+The asset detail page and label page are protected by portal sign-in. Scanning a
+label while signed out opens the sign-in screen; after signing in, the asset page
+can be viewed if the user has permission to access that business.
 
-## How it is put together
+To print labels:
 
-```
+1. Sign in to the portal and open **Print QR labels**.
+2. The page lists assets in the current company scope.
+3. Select **Print labels / Save PDF**.
+4. Choose A4 paper and 100% scale in the print dialog, then print or save as PDF.
+
+The included layout is a generic 3-column by 8-row A4 grid. Sticker sheet margins
+vary by manufacturer, so test on plain paper before printing on sticker stock.
+For QR links that work on phones, create the PDF from the deployed website rather
+than from a local `localhost` development address.
+
+## Sign-in email verification
+
+Every portal user signs in with their account email and password, then enters a
+six-digit code sent to that same email address. Codes expire after five minutes,
+can be used once, and are stored as hashes. Verification requests are rate-limited,
+and a challenge allows up to five incorrect code attempts.
+
+Make sure each portal user's email address is correct and accessible. The SMTP
+sender only sends the code; the recipient is selected from the user's account.
+
+## Asset codes and database
+
+Each asset has a unique code, such as `LAP-AWMIT-0004`. The server validates the
+code and the database prevents duplicate asset codes. The QR link is derived from
+this code, so changing the website domain changes the link generated for new QR
+codes.
+
+Prisma models and migrations are in `server/prisma`. A login challenge record is
+used for email verification. QR codes themselves do not require a database
+migration.
+
+## Project structure
+
+```text
 server/
-  prisma/schema.prisma     data model, enums, indexes
-  prisma/seed.js           demo data
-  src/index.js             express app, one error shape for the whole API
-  src/auth.js              JWT issue and verify, role guards
-  src/db.js                prisma client + Decimal/Date serialisation
-  src/lib/depreciation.js  the only place depreciation is calculated
-  src/lib/codes.js         asset code reservation
-  src/routes/              auth, master, assets, transactions, reports
+  prisma/schema.prisma
+  prisma/seed.js
+  src/index.js
+  src/auth.js
+  src/db.js
+  src/lib/mailer.js
+  src/routes/
 
 web/
-  src/api.js               fetch wrapper, throws ApiError with per-field messages
-  src/components/Form.jsx  schema-driven form engine
-  src/components/DataTable.jsx  sorting, filtering, grouping, totals, CSV
-  src/components/Shell.jsx nav rail, topbar, scope switch, reference data cache
-  src/pages/               one file per section
-  src/styles.css           design tokens and the whole visual system
+  src/api.js
+  src/components/AssetQrCode.jsx
+  src/components/TagPlate.jsx
+  src/components/Shell.jsx
+  src/pages/AssetDetail.jsx
+  src/pages/AssetLabels.jsx
+  src/pages/
+  src/styles.css
 ```
 
-### Asset codes
+## Production deployment
 
-`LAP-AWMIT-0004` is type prefix, owning business, then a running number for that
-pair. The number lives in a `CodeSequence` row with a unique constraint on
-(assetTypeId, businessId), and it is reserved inside the same transaction that
-inserts the asset. Two people saving at the same moment cannot receive the same
-code, and a failed insert does not burn a number. The entry form asks the API for
-a preview rather than guessing, so the code on the tag is the code that gets saved.
+Configure production values in the server's environment, including
+`DATABASE_URL`, `JWT_SECRET`, `CREDENTIALS_ENCRYPTION_KEY`, and the SMTP settings.
+Do not copy a local development `DATABASE_URL` to the live server.
 
-### Depreciation
-
-Straight line, charged from the procurement date, in
-`server/src/lib/depreciation.js`. Every figure the UI shows for a saved asset comes
-from the API, so reports, the register and any export always agree. The browser
-copy of the same function is used only to preview values that have been typed but
-not yet saved.
-
-Setting `salvageValue` on an asset floors the book value. It defaults to zero.
-
-### Status transitions
-
-Status is never set by hand. It moves as a side effect of a transaction:
-
-| Action              | Status becomes | On the live register? |
-| ------------------- | -------------- | --------------------- |
-| Register            | ACTIVE or IDLE | yes                   |
-| Repair              | REPAIR         | yes, cost is expensed |
-| Sell                | SOLD           | no                    |
-| Scrap               | SCRAPPED       | no                    |
-| Dispose             | DISPOSED       | no                    |
-
-A movement reads the from side from the register rather than trusting the client,
-so movement history can never drift from where the asset actually is. Inter company
-transfers are refused without a journal voucher reference.
-
-Disposal freezes net book value into `Disposal.writtenOut`, so re-running the report
-next year still shows the amount actually written out.
-
----
-
-
-
----
-
-## Deploying
+Build the web application and deploy `web/dist` to the static web host. On the
+API server, install dependencies and apply committed migrations before restarting
+the API:
 
 ```bash
-cd web && npm run build       # static files land in web/dist
-cd server && npx prisma migrate deploy && npm start
+cd server
+npm ci
+npx prisma migrate deploy
+npm start
 ```
 
-Serve `web/dist` from any static host or put it behind the same nginx that proxies
-`/api` to the Node process. If the two are on different origins, set `VITE_API_URL`
-at build time and add the web origin to `CORS_ORIGIN` on the server.
+For a persistent process, run the API with the process manager used by your
+deployment, such as PM2. Build the web application with:
+
+```bash
+cd web
+npm ci
+npm run build
+```
+
+If the web application and API use different origins, set `VITE_API_URL` when
+building the web application and add the web origin to `CORS_ORIGIN` on the API.
+Serve the API behind HTTPS and verify it is healthy at `/api/health`.
 
 Before production:
 
-- replace `JWT_SECRET` with a long random value
-- delete or change the seeded accounts
-- run the API behind HTTPS, since the token travels in a header
-- take the usual PostgreSQL backups, because the register is the system of record
+- Set strong, private values for `JWT_SECRET` and `CREDENTIALS_ENCRYPTION_KEY`.
+- Keep `.env` and all SMTP/database credentials out of Git.
+- Change or remove seeded demo accounts.
+- Use HTTPS for the API and web application.
+- Back up PostgreSQL regularly.
 
----
+## Current scope
 
-## Two things still open
-
-**Employees** are a plain table with a create endpoint but no screen. If people come
-from an HRMS, replace the table with a sync job and keep the id stable. If not, a
-master data screen is about twenty lines using the same `Form` and `DataTable`
-components.
-
-**Depreciation method** is straight line only. Reducing balance would be an enum on
-`AssetType` plus one more branch in `depreciation()`, which is the only place the
-calculation lives. Say which categories need it and it is a small change.
+- Depreciation uses the straight-line method.
+- QR links require portal sign-in and the user must have permission to view the asset.

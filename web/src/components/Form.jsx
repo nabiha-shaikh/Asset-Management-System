@@ -216,7 +216,7 @@ function Field({ field: f, value, error, onChange, values }) {
         value={value}
         onChange={(e) => onChange(f.name, e.target.value)}
         onKeyDown={f.noEnter ? (e) => {
-          // Barcode scanners press Enter after the code. Move to the next field
+          // QR code scanners press Enter after the code. Move to the next field
           // instead of submitting a half-filled form.
           if (e.key !== 'Enter') return;
           e.preventDefault();

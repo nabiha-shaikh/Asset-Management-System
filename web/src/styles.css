@@ -1185,33 +1185,6 @@ select.ctrl {
   color: rgba(220, 233, 242, .28)
 }
 
-.tag-bars {
-  height: 46px;
-  margin: 11px 6px 8px;
-  background: #fff;
-  border-radius: 3px;
-  padding: 5px 7px;
-  display: flex;
-  align-items: center;
-  justify-content: center
-}
-
-.tag-bars svg {
-  height: 100%;
-  width: 100%
-}
-
-.tag-bars.empty {
-  background: rgba(255, 255, 255, .07);
-  display: grid;
-  place-items: center;
-  font-size: 10px;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: rgba(220, 233, 242, .35);
-  font-family: Archivo, sans-serif;
-  font-weight: 600
-}
 
 .tag-meta {
   display: grid;

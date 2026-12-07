@@ -94,11 +94,11 @@ router.get('/:code', wrap(async (req, res) => {
 /* -------------------------------------------------------------------------- */
 /* Create                                                                      */
 /* -------------------------------------------------------------------------- */
-// The code is printed on a barcode sticker fixed to the item, and typed or scanned
-// in at registration. Code 39 can carry letters, digits, dash and dot.
+// The code is printed on a QR code sticker fixed to the item, and typed or scanned
+// in at registration. 
 const assetSchema = z.object({
   code: z.string().trim().toUpperCase()
-    .min(1, 'Enter the code from the barcode sticker.')
+    .min(1, 'Enter the asset code.')
     .max(40, 'Keep the code under 40 characters.')
     .regex(/^[A-Z0-9][A-Z0-9.-]*$/, 'Use letters, digits, dash or dot only. No spaces.'),
   assetTypeId: z.string().uuid('Select a category.'),
