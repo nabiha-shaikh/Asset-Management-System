@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { useAuth } from '../components/Shell.jsx';
 
 export default function SignIn() {
-  const { signIn } = useAuth();
+  const { signIn, verifySignIn } = useAuth();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [challengeId, setChallengeId] = useState('');
+  const [code, setCode] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -12,13 +15,31 @@ export default function SignIn() {
     e.preventDefault();
     setBusy(true);
     setError(null);
+
     try {
-      await signIn(email.trim(), password);
+      if (!challengeId) {
+        const result = await signIn(email.trim(), password);
+
+        if (!result.challengeId) {
+          throw new Error('The server did not start email verification. Please try again.');
+        }
+
+        setChallengeId(result.challengeId);
+        setCode('');
+      } else {
+        await verifySignIn(challengeId, code);
+      }
     } catch (err) {
       setError(err.message || 'That did not work. Try again.');
     } finally {
       setBusy(false);
     }
+  }
+
+  function goBack() {
+    setChallengeId('');
+    setCode('');
+    setError(null);
   }
 
   return (
@@ -35,30 +56,85 @@ export default function SignIn() {
         <form className="card" onSubmit={submit}>
           <div className="card-head">
             <div>
-              <h3>Sign in</h3>
-              <div className="sub">Use the account your administrator set up.</div>
+              <h3>{challengeId ? 'Check your email' : 'Sign in'}</h3>
+              <div className="sub">
+                {challengeId
+                  ? 'Enter the 6-digit code sent to the email address on your account. The code expires in 5 minutes.'
+                  : 'Use the account your administrator set up.'}
+              </div>
             </div>
           </div>
 
           <div className="card-body" style={{ display: 'grid', gap: 14 }}>
-            <div className={'field' + (error ? ' err' : '')}>
-              <label htmlFor="email">Email</label>
-              <input id="email" className="ctrl" type="email" autoComplete="username"
-                value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
-            </div>
-            <div className={'field' + (error ? ' err' : '')}>
-              <label htmlFor="password">Password</label>
-              <input id="password" className="ctrl" type="password" autoComplete="current-password"
-                value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
-              {error && <div className="msg">{error}</div>}
-            </div>
+            {!challengeId ? (
+              <>
+                <div className="field">
+                  <label htmlFor="email">Email</label>
+                  <input
+                    id="email"
+                    className="ctrl"
+                    type="email"
+                    autoComplete="username"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@company.com"
+                  />
+                </div>
+
+                <div className={'field' + (error ? ' err' : '')}>
+                  <label htmlFor="password">Password</label>
+                  <input
+                    id="password"
+                    className="ctrl"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Your password"
+                  />
+                  {error && <div className="msg">{error}</div>}
+                </div>
+              </>
+            ) : (
+              <div className={'field' + (error ? ' err' : '')}>
+                <label htmlFor="code">6-digit email code</label>
+                <input
+                  id="code"
+                  className="ctrl"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  required
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="123456"
+                />
+                {error && <div className="msg">{error}</div>}
+              </div>
+            )}
           </div>
 
           <div className="card-foot">
-            <span style={{ fontSize: 11.5, color: 'var(--ink-3)' }}>Seeded demo: admin@example.com / admin1234</span>
+            {!challengeId ? (
+              <span style={{ fontSize: 11.5, color: 'var(--ink-3)' }}>
+                Seeded demo: admin@example.com / admin1234
+              </span>
+            ) : (
+              <button className="btn" type="button" onClick={goBack} disabled={busy}>
+                Back
+              </button>
+            )}
+
             <div className="right">
               <button className="btn btn-primary" type="submit" disabled={busy}>
-                {busy ? 'Signing in…' : 'Sign in'}
+                {busy
+                  ? 'Please wait…'
+                  : challengeId
+                    ? 'Verify code'
+                    : 'Sign in'}
               </button>
             </div>
           </div>

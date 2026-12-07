@@ -48,6 +48,7 @@ model User {
   role      Role     @default(CONTROLLER)
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
+  loginChallenges LoginChallenge[]
 
   /// Optional link to the person on the asset register. Login stays in this
   /// table only, so there is never a second copy of a password anywhere.
@@ -328,4 +329,18 @@ model Disposal {
   approvedBy Authority @relation(fields: [approvedById], references: [id])
 
   @@index([assetId])
+}
+
+model LoginChallenge {
+  id        String    @id @default(uuid())
+  userId    String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

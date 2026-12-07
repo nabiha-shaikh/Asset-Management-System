@@ -471,11 +471,21 @@ export function AuthProvider({ children }) {
     api.me().then(setUser).catch(() => setUser(null)).finally(() => setChecking(false));
   }, []);
 
-  const signIn = useCallback(async (email, password) => {
-    const { token, user: u } = await api.login(email, password);
+    const signIn = useCallback(
+    (email, password) => api.login(email, password),
+    []
+  );
+
+  const verifySignIn = useCallback(async (challengeId, code) => {
+    const { token, user: signedInUser } = await api.post('/auth/verify-2fa', {
+      challengeId,
+      code,
+    });
+
+    // Password aur email-code dono sahi hon tabhi login save hota hai.
     setToken(token);
-    setUser(u);
-    return u;
+    setUser(signedInUser);
+    return signedInUser;
   }, []);
 
   const signOut = useCallback(() => {
@@ -483,6 +493,6 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, checking, signIn, signOut }), [user, checking, signIn, signOut]);
+  const value = useMemo(() => ({ user, checking, signIn, verifySignIn, signOut }), [user, checking, signIn, verifySignIn, signOut]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
