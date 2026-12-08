@@ -69,7 +69,7 @@ export default function UsersPage() {
                 <Form
                     key={tick}
                     cardTitle="New account"
-                    cardSub="Set a temporary password and share it once. Link it to someone in the employee directory where that applies."
+                    cardSub="Email addresses are unique. If an address already exists, update that account instead of creating a duplicate. Suspended accounts remain listed for history."
                     submitLabel="Create account"
                     initial={{ role: 'VIEWER', businessIds: [] }}
                     fields={[
@@ -114,13 +114,16 @@ export default function UsersPage() {
                     <Form
                         key={`manage-${manageTick}`}
                         cardTitle="Reset a password"
-                        cardSub="Use this when someone is locked out, or to change what an account is allowed to do."
+                        cardSub="Use this when someone is locked out or to change access. You can also select a suspended account, save its changes here, then restore it from the Accounts list."
                         submitLabel="Save changes"
                         footNote="Leave a field blank to keep it as it is."
                         fields={[
                             {
                                 name: 'id', label: 'Account', type: 'select', span: 3, required: true, placeholder: 'Select an account',
-                                options: rows.filter((u) => u.active).map((u) => ({ value: u.id, label: `${u.name} · ${u.email}` })),
+                                options: rows.map((u) => ({
+                                    value: u.id,
+                                    label: `${u.name} · ${u.email}${u.active ? '' : ' · Suspended'}`,
+                                })),
                             },
                             {
                                 name: 'password', label: 'New password', type: 'password', span: 3, optional: true,
@@ -159,7 +162,13 @@ export default function UsersPage() {
                                 ...(role ? { role } : {}),
                                 ...(bizChanged ? { businessIds: next } : {}),
                             });
-                            toast('Account updated', bizChanged ? 'Business access saved.' : password ? 'The old password no longer works.' : 'Permission level saved.');
+                            const wasSuspended = !rows.find((u) => u.id === id)?.active;
+                            toast(
+                                'Account updated',
+                                wasSuspended
+                                    ? 'Changes saved. Restore this account from the Accounts list to allow sign-in.'
+                                    : bizChanged ? 'Business access saved.' : password ? 'The old password no longer works.' : 'Permission level saved.'
+                            );
                             setPicked('');
                             await reload();
                             setManageTick((n) => n + 1);
