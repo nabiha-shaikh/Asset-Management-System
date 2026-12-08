@@ -197,7 +197,7 @@ model Asset {
   vendorId          String
   approvedById      String
 
-  cost              Decimal     @db.Decimal(16, 2)
+  cost              Decimal?    @db.Decimal(16, 2)
   depRate           Decimal     @db.Decimal(5, 2) // annual %, straight line
   salvageValue      Decimal     @db.Decimal(16, 2) @default(0)
 

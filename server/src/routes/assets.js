@@ -115,7 +115,10 @@ const assetSchema = z.object({
   approvedById: z.string().uuid('Select an authorising officer.'),
   officeLocation: z.string().trim().optional().default(''),
   detail: z.string().trim().optional().or(z.literal('')),
-  cost: z.coerce.number().gt(0, 'Cost must be greater than zero.'),
+  cost: z.preprocess(
+    (value) => value === '' || value === null ? undefined : value,
+    z.coerce.number().gt(0, 'Cost must be greater than zero.').optional()
+  ),
   depRate: z.coerce.number().min(0, 'Enter a rate between 0 and 100.').max(100, 'Enter a rate between 0 and 100.').optional().default(0),
   salvageValue: z.coerce.number().min(0).optional().default(0),
   status: z.enum(['ACTIVE', 'IDLE']).optional().default('ACTIVE'),
@@ -132,7 +135,10 @@ router.post('/', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
   if (data.procurementDate > todayIso) {
     throw badRequest('Check the highlighted fields.', { procurementDate: 'Procurement cannot be in the future.' });
   }
-  if (data.salvageValue >= data.cost) {
+  if (
+    (data.cost !== undefined && data.salvageValue >= data.cost) ||
+    (data.cost === undefined && data.salvageValue > 0)
+  ) {
     throw badRequest('Check the highlighted fields.', { salvageValue: 'Salvage must be below the asset cost.' });
   }
 
@@ -196,7 +202,7 @@ router.post('/', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
         procureVoucherNo: data.procureVoucherNo,
         vendorId: data.vendorId,
         approvedById: data.approvedById,
-        cost: data.cost,
+        cost: data.cost ?? null,
         depRate: data.depRate,
         salvageValue: data.salvageValue,
         status: data.status,

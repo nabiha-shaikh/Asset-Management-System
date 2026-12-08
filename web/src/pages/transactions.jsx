@@ -148,8 +148,8 @@ export function RegisterAssetPage() {
                   hint: 'Write what an auditor would need to identify this exact item on a shelf.',
                 },
                 {
-                  name: 'cost', label: 'Asset cost', type: 'money', required: true, prefix: CUR, placeholder: '0',
-                  validate: (v) => (Number(v) <= 0 ? 'Cost must be greater than zero.' : null),
+                  name: 'cost', label: 'Asset cost', type: 'money', optional: true, prefix: CUR, placeholder: 'Leave blank if unknown',
+                  hint: 'Optional. Leave blank if the purchase price is not available.',
                 },
                 {
                   name: 'status', label: 'Status', type: 'seg', required: true,
