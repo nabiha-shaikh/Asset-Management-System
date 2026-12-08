@@ -57,6 +57,21 @@ export default function UsersPage() {
         }
     }
 
+    async function permanentlyDelete(row) {
+        const confirmed = window.confirm(
+            `Permanently delete ${row.name} (${row.email})? This cannot be undone.`
+        );
+        if (!confirmed) return;
+
+        try {
+            await api.del(`/users/${row.id}/permanent`);
+            toast('Account permanently deleted', `${row.email} can no longer sign in.`);
+            await reload();
+        } catch (err) {
+            toast('Could not delete account', err.message, true);
+        }
+    }
+
     return (
         <div>
             <PageHead
@@ -206,7 +221,7 @@ export default function UsersPage() {
             <div style={{ marginTop: 18 }}>
                 <DataTable
                     title="Accounts"
-                    sub="Suspended accounts stay listed, because past approvals still point at them."
+                    sub="Suspend accounts to retain them for history, or permanently delete an account when it is no longer needed."
                     rows={rows} loading={loading} error={error} onRetry={reload}
                     searchKeys={['name', 'email', 'linkedTo']}
                     defaultSort="name"
@@ -252,10 +267,17 @@ export default function UsersPage() {
                             key: 'id', label: '', sortable: false, csv: () => '',
                             render: (r) => (r.id === me?.id ? (
                                 <span style={{ color: 'var(--ink-3)', fontSize: 11.5 }}>Your account</span>
-                            ) : r.active ? (
-                                <button className="btn btn-sm btn-danger" onClick={() => suspend(r)}>Suspend</button>
                             ) : (
-                                <button className="btn btn-sm" onClick={() => restore(r)}>Restore</button>
+                                <div style={{ display: 'flex', gap: 6 }}>
+                                    {r.active ? (
+                                        <button className="btn btn-sm" onClick={() => suspend(r)}>Suspend</button>
+                                    ) : (
+                                        <button className="btn btn-sm" onClick={() => restore(r)}>Restore</button>
+                                    )}
+                                    <button className="btn btn-sm btn-danger" onClick={() => permanentlyDelete(r)}>
+                                        Delete
+                                    </button>
+                                </div>
                             )),
                         },
                     ]}

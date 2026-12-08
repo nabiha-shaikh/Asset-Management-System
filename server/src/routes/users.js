@@ -164,6 +164,28 @@ router.delete('/:id', wrap(async (req, res) => {
     res.status(204).end();
 }));
 
+router.delete('/:id/permanent', wrap(async (req, res) => {
+    await db.$transaction(async (tx) => {
+        const existing = await tx.user.findUnique({ where: { id: req.params.id } });
+        if (!existing) throw notFound('Account');
+
+        if (existing.id === req.user.id) {
+            throw badRequest('You cannot permanently delete your own account. Ask another administrator.');
+        }
+
+        if (existing.role === 'ADMIN' && existing.active) {
+            const admins = await tx.user.count({ where: { role: 'ADMIN', active: true } });
+            if (admins <= 1) {
+                throw badRequest('You cannot delete the last active administrator. Promote someone else first.');
+            }
+        }
+
+        await tx.user.delete({ where: { id: req.params.id } });
+    });
+
+    res.status(204).end();
+}));
+
 router.post('/:id/restore', wrap(async (req, res) => {
     const user = await db.user
         .update({ where: { id: req.params.id }, data: { active: true }, select: USER_SELECT })

@@ -6,6 +6,7 @@ the web interface, Node.js and Express for the API, and PostgreSQL through Prism
 ## Features
 
 - Manage assets, businesses, asset types, vendors, employees, stations, and authorities.
+- Suspend, restore, or permanently delete portal user accounts.
 - Record repairs, movements, disposals, and other asset transactions.
 - View asset registers and reports, and export table data to CSV.
 - Generate a QR code from each asset code. The QR code links to the asset page.
