@@ -15,10 +15,14 @@ export default function SignIn() {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    const formData = new FormData(e.currentTarget);
 
     try {
       if (!challengeId) {
-        const result = await signIn(email.trim(), password);
+        const result = await signIn(
+          String(formData.get('email') || '').trim(),
+          String(formData.get('password') || '')
+        );
 
         if (!result.challengeId) {
           throw new Error('The server did not start email verification. Please try again.');
@@ -27,7 +31,7 @@ export default function SignIn() {
         setChallengeId(result.challengeId);
         setCode('');
       } else {
-        await verifySignIn(challengeId, code);
+        await verifySignIn(challengeId, String(formData.get('code') || ''));
       }
     } catch (err) {
       setError(err.message || 'That did not work. Try again.');
@@ -72,6 +76,7 @@ export default function SignIn() {
                   <label htmlFor="email">Email</label>
                   <input
                     id="email"
+                    name="email"
                     className="ctrl"
                     type="email"
                     autoComplete="username"
@@ -86,6 +91,7 @@ export default function SignIn() {
                   <label htmlFor="password">Password</label>
                   <input
                     id="password"
+                    name="password"
                     className="ctrl"
                     type="password"
                     autoComplete="current-password"
@@ -102,6 +108,7 @@ export default function SignIn() {
                 <label htmlFor="code">6-digit email code</label>
                 <input
                   id="code"
+                  name="code"
                   className="ctrl"
                   type="text"
                   inputMode="numeric"
