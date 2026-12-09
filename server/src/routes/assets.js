@@ -108,7 +108,7 @@ const assetSchema = z.object({
   currentStationId: z.string().uuid().optional().or(z.literal('')),
   employeeId: z.string().uuid('Select a custodian.'),
   laptopName: z.string().trim().max(200).optional().or(z.literal('')),
-  procurementDate: z.string().date('Enter a valid date.'),
+  procurementDate: z.string().date('Enter a valid date.').optional().or(z.literal('')),
   procureCompanyId: z.string().uuid('Select the company that paid.'),
   procureVoucherNo: z.string().trim().optional().default(''),
   vendorId: z.string().uuid('Select a vendor.'),
@@ -132,7 +132,7 @@ router.post('/', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
   assertAllowed(req, data.procureCompanyId, 'procureCompanyId');
 
   const todayIso = new Date().toISOString().slice(0, 10);
-  if (data.procurementDate > todayIso) {
+  if (data.procurementDate && data.procurementDate > todayIso) {
     throw badRequest('Check the highlighted fields.', { procurementDate: 'Procurement cannot be in the future.' });
   }
   if (
@@ -197,7 +197,7 @@ router.post('/', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
         laptopName: data.laptopName || null,
         officeLocation: data.officeLocation,
         detail: data.detail || null,
-        procurementDate: new Date(data.procurementDate),
+        procurementDate: data.procurementDate ? new Date(data.procurementDate) : null,
         procureCompanyId: data.procureCompanyId,
         procureVoucherNo: data.procureVoucherNo,
         vendorId: data.vendorId,
@@ -243,7 +243,7 @@ const patchSchema = z.object({
   cost: z.coerce.number().gt(0, 'Cost must be greater than zero.').optional(),
   depRate: z.coerce.number().min(0).max(100, 'Enter a rate between 0 and 100.').optional(),
   salvageValue: z.coerce.number().min(0).optional(),
-  procurementDate: z.string().date('Enter a valid date.').optional(),
+  procurementDate: z.string().date('Enter a valid date.').optional().or(z.literal('')),
   reason: z.string().trim().optional(),
 });
 
@@ -256,9 +256,14 @@ router.patch('/:code', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res)
     throw badRequest('This asset has left the live register. Reverse the disposal before editing it.');
   }
 
-  const touchesValuation = VALUATION.some(
-    (f) => data[f] !== undefined && String(data[f]) !== String(existing[f])
-  );
+  const touchesValuation = VALUATION.some((f) => {
+    if (data[f] === undefined) return false;
+    if (f === 'procurementDate') {
+      const current = existing.procurementDate?.toISOString().slice(0, 10) || '';
+      return (data.procurementDate || '') !== current;
+    }
+    return String(data[f]) !== String(existing[f]);
+  });
 
   if (touchesValuation) {
     if (req.user.role !== 'ADMIN') {
@@ -278,7 +283,13 @@ router.patch('/:code', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res)
 
   const update = {};
   for (const f of DESCRIPTIVE) if (data[f] !== undefined) update[f] = data[f] === '' ? null : data[f];
-  for (const f of VALUATION) if (data[f] !== undefined) update[f] = f === 'procurementDate' ? new Date(data[f]) : data[f];
+  for (const f of VALUATION) {
+    if (data[f] !== undefined) {
+      update[f] = f === 'procurementDate'
+        ? (data[f] ? new Date(data[f]) : null)
+        : data[f];
+    }
+  }
 
   if (touchesValuation) {
     const stamp = new Date().toISOString().slice(0, 10);

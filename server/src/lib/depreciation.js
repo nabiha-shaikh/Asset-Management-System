@@ -8,6 +8,7 @@
 const MS_PER_YEAR = 365.25 * 24 * 3600 * 1000;
 
 export function yearsBetween(from, to) {
+  if (!from) return 0;
   return (new Date(to) - new Date(from)) / MS_PER_YEAR;
 }
 

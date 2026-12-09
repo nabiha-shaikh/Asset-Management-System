@@ -32,6 +32,7 @@ router.get('/overview', wrap(async (req, res) => {
   });
 
   const live = assets.filter((a) => a.active);
+  const datedLive = live.filter((a) => a.procurementDate);
   const dep = live.map((a) => depreciation(a.cost, a.depRate, a.procurementDate, asOf, a.salvageValue));
 
   const gross = live.reduce((s, a) => s + Number(a.cost), 0);
@@ -84,8 +85,8 @@ router.get('/overview', wrap(async (req, res) => {
       underRepair: assets.filter((a) => a.status === 'REPAIR').length,
       retired: assets.filter((a) => !a.active).length,
       fullyDepreciatedLive: dep.filter((d) => d.fullyDepreciated).length,
-      averageAgeYears: live.length
-        ? round(live.reduce((s, a) => s + yearsBetween(a.procurementDate, asOf), 0) / live.length)
+      averageAgeYears: datedLive.length
+        ? round(datedLive.reduce((s, a) => s + yearsBetween(a.procurementDate, asOf), 0) / datedLive.length)
         : 0,
     },
     byCategory: Object.values(byCategory)

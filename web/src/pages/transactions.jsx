@@ -62,7 +62,7 @@ export function RegisterAssetPage() {
       <PageHead
         eyebrow="Transactions · TX-01"
         title="Register an asset"
-        description="Saving issues a permanent asset code and starts the depreciation clock from the procurement date. Print the tag on the right and fix it to the item."
+        description="Saving issues a permanent asset code. If known, the procurement date starts the depreciation clock. Print the tag on the right and fix it to the item."
       />
 
       <div className="split">
@@ -81,7 +81,7 @@ export function RegisterAssetPage() {
                 assetTypeId: editing.assetTypeId,
                 businessId: editing.businessId,
                 employeeId: editing.employeeId,
-                procurementDate: String(editing.procurementDate).slice(0, 10),
+                procurementDate: editing.procurementDate ? String(editing.procurementDate).slice(0, 10) : '',
                 procureCompanyId: editing.procureCompanyId,
                 vendorId: editing.vendorId,
                 approvedById: editing.approvedById,
@@ -90,7 +90,7 @@ export function RegisterAssetPage() {
                 cost: editing.cost,
                 status: ['ACTIVE', 'IDLE'].includes(editing.status) ? editing.status : 'ACTIVE',
                 createdDate: String(editing.createdDate).slice(0, 10),
-              } : { status: 'ACTIVE', procurementDate: today(), businessId: business || '' }}
+              } : { status: 'ACTIVE', businessId: business || '' }}
               onChange={setValues}
               fields={[
                 {
@@ -129,7 +129,8 @@ export function RegisterAssetPage() {
                 { name: 'businessId', label: 'Business', type: 'select', required: true, options: ref.opt?.businesses || [], placeholder: 'Which company owns it' },
                 { name: 'employeeId', label: 'Custodian', type: 'select', required: true, options: ref.opt?.employees || [], placeholder: 'Who is responsible for it' },
                 {
-                  name: 'procurementDate', label: 'Procurement date', type: 'date', required: true, noFuture: true,
+                  name: 'procurementDate', label: 'Procurement date', type: 'date', optional: true, noFuture: true,
+                  hint: 'Leave blank if unknown. Depreciation starts once a procurement date is recorded.',
                   validate: (v) => (v > today() ? 'Procurement cannot be in the future.' : null),
                 },
                 { name: 'procureCompanyId', label: 'Procured by', type: 'select', required: true, options: ref.opt?.businesses || [], placeholder: 'Company that paid' },

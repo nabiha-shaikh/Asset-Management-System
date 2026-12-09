@@ -190,7 +190,7 @@ model Asset {
   laptopName        String?
   detail            String?
 
-  procurementDate   DateTime    @db.Date
+  procurementDate   DateTime?   @db.Date
   procureCompanyId  String
   procureVoucherNo  String
   vendorId          String

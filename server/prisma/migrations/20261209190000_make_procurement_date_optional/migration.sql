@@ -1,0 +1,1 @@
+ALTER TABLE "Asset" ALTER COLUMN "procurementDate" DROP NOT NULL;
