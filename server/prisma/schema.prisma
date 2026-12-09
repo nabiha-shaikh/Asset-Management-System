@@ -160,9 +160,8 @@ model Station {
 
 model Employee {
   id          String   @id @default(uuid())
-  /// Payroll number. Exactly ten digits and unique company-wide. Nullable in the
-  /// column because the people already on the register predate the field — the
-  /// form still insists on it, so anything entered from now on carries one.
+  /// Employee number in EMP-000 format. Nullable because existing directory
+  /// records may predate the field; new and changed codes use this format.
   empCode     String?  @unique
   name        String
   designation String

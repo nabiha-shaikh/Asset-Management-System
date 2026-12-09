@@ -463,9 +463,13 @@ export function EmployeesPage() {
           fields={[
             {
               name: 'empCode', label: 'Employee code', type: 'text', required: true, mono: true,
-              placeholder: 'EMP-2026-A',
-              hint: 'Exactly 10 characters. Letters, digits and symbols all allowed — no spaces. Must be unique.',
-              validate: (v) => (!/^\S{10}$/.test(String(v || '').trim()) ? 'Enter exactly 10 characters, with no spaces.' : null),
+              placeholder: 'EMP-013',
+              hint: 'Use EMP- followed by 3 digits, for example EMP-013. Must be unique.',
+              validate: (v) => {
+                const code = String(v || '').trim();
+                if (editing?.empCode && code === editing.empCode) return null;
+                return /^EMP-\d{3}$/i.test(code) ? null : 'Use format EMP-013 (EMP- followed by 3 digits).';
+              },
             },
             { name: 'name', label: 'Full name', type: 'text', required: true, span: 2, placeholder: 'Name as it should appear on asset records' },
             { name: 'designation', label: 'Designation', type: 'text', required: true, placeholder: 'Sales Executive' },

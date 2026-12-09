@@ -472,13 +472,20 @@ router.get('/employees', wrap(async (req, res) => {
   })));
 }));
 
+const EMPLOYEE_CODE_FORMAT = /^EMP-\d{3}$/i;
+const EMPLOYEE_CODE_MESSAGE = 'Use format EMP-013 (EMP- followed by 3 digits).';
+
 const employeeSchema = z.object({
-  empCode: z.string().trim().regex(/^\S{10}$/, 'Employee code must be exactly 10 characters, with no spaces.'),
+  empCode: z.string().trim().regex(EMPLOYEE_CODE_FORMAT, EMPLOYEE_CODE_MESSAGE).transform((code) => code.toUpperCase()),
   name: z.string().trim().min(2, 'Enter the full name.'),
   designation: z.string().trim().min(2, 'Enter a job title.'),
   dept: z.string().trim().min(2, 'Enter a department.'),
   email: z.string().trim().toLowerCase().email('Enter a valid email address.').optional().or(z.literal('')),
 });
+
+const employeePatchSchema = employeeSchema.extend({
+  empCode: z.string().trim().optional(),
+}).partial();
 
 router.post('/employees', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
   const data = parse(employeeSchema, req.body);
@@ -511,7 +518,21 @@ router.post('/employees', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, r
 }));
 
 router.patch('/employees/:id', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
-  const data = parse(employeeSchema.partial(), req.body);
+  const data = parse(employeePatchSchema, req.body);
+
+  const existing = await db.employee.findUnique({
+    where: { id: req.params.id },
+    select: { id: true, empCode: true },
+  });
+  if (!existing) throw notFound('Employee');
+
+  if (data.empCode !== undefined && data.empCode !== existing.empCode) {
+    const normalizedCode = data.empCode.toUpperCase();
+    if (!EMPLOYEE_CODE_FORMAT.test(normalizedCode)) {
+      throw badRequest('Check the highlighted fields.', { empCode: EMPLOYEE_CODE_MESSAGE });
+    }
+    data.empCode = normalizedCode;
+  }
 
   if (data.empCode) {
     const taken = await db.employee.findUnique({ where: { empCode: data.empCode } });
