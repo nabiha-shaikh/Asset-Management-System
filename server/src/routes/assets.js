@@ -96,6 +96,11 @@ router.get('/:code', wrap(async (req, res) => {
 /* -------------------------------------------------------------------------- */
 // The code is printed on a QR code sticker fixed to the item, and typed or scanned
 // in at registration. 
+const optionalCostSchema = z.preprocess(
+  (value) => value === '' || value === null ? undefined : value,
+  z.coerce.number().gt(0, 'Cost must be greater than zero.').optional()
+);
+
 const assetSchema = z.object({
   code: z.string().trim().toUpperCase()
     .min(1, 'Enter the asset code.')
@@ -115,10 +120,7 @@ const assetSchema = z.object({
   approvedById: z.string().uuid('Select an authorising officer.'),
   officeLocation: z.string().trim().optional().default(''),
   detail: z.string().trim().optional().or(z.literal('')),
-  cost: z.preprocess(
-    (value) => value === '' || value === null ? undefined : value,
-    z.coerce.number().gt(0, 'Cost must be greater than zero.').optional()
-  ),
+  cost: optionalCostSchema,
   depRate: z.coerce.number().min(0, 'Enter a rate between 0 and 100.').max(100, 'Enter a rate between 0 and 100.').optional().default(0),
   salvageValue: z.coerce.number().min(0).optional().default(0),
   status: z.enum(['ACTIVE', 'IDLE']).optional().default('ACTIVE'),
@@ -240,7 +242,7 @@ const patchSchema = z.object({
   approvedById: z.string().uuid('Select an authorising officer.').optional(),
   status: z.enum(['ACTIVE', 'IDLE', 'REPAIR', 'TRANSIT']).optional(),
 
-  cost: z.coerce.number().gt(0, 'Cost must be greater than zero.').optional(),
+  cost: optionalCostSchema,
   depRate: z.coerce.number().min(0).max(100, 'Enter a rate between 0 and 100.').optional(),
   salvageValue: z.coerce.number().min(0).optional(),
   procurementDate: z.string().date('Enter a valid date.').optional().or(z.literal('')),
