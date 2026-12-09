@@ -50,6 +50,7 @@ export default function AssetLabelsPage() {
                 <div className="asset-qr-label-text">
                   <strong>{asset.code}</strong>
                   <span>{asset.assetType?.name || 'Asset'}</span>
+                  <span>{asset.employee?.name ? `Employee: ${asset.employee.name}` : 'Unassigned'}</span>
                 </div>
               </article>
             ))}
