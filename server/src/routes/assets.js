@@ -4,6 +4,7 @@ import { db, plain } from '../db.js';
 import { wrap, badRequest, conflict, notFound } from '../lib/errors.js';
 import { peekCode, typeBusiness } from '../lib/codes.js';
 import { depreciation } from '../lib/depreciation.js';
+import { encryptCredentials } from '../lib/credentialsCrypto.js';
 import { requireRole } from '../auth.js';
 import { parse } from './master.js';
 import { assertAllowed, mayUse, scopeWhere } from '../lib/scope.js';
@@ -113,6 +114,7 @@ const assetSchema = z.object({
   currentStationId: z.string().uuid().optional().or(z.literal('')),
   employeeId: z.string().uuid().optional().or(z.literal('')),
   laptopName: z.string().trim().max(200).optional().or(z.literal('')),
+  userPassword: z.string().max(500).optional(),
   procurementDate: z.string().date('Enter a valid date.').optional().or(z.literal('')),
   procureCompanyId: z.string().uuid('Select the company that paid.'),
   procureVoucherNo: z.string().trim().optional().default(''),
@@ -130,6 +132,11 @@ const assetSchema = z.object({
 
 router.post('/', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
   const data = parse(assetSchema, req.body);
+  if (data.userPassword && req.user.role !== 'ADMIN') {
+    throw badRequest('Only an administrator can save credentials during registration.', {
+      userPassword: 'Ask an administrator to enter this credential.',
+    });
+  }
   assertAllowed(req, data.businessId);
   assertAllowed(req, data.procureCompanyId, 'procureCompanyId');
 
@@ -188,7 +195,7 @@ router.post('/', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
   // The unique index on code still guards against two people saving the same
   // sticker at the same moment; the loser gets a 409 from the error handler.
   const asset = await db.$transaction(async (tx) => {
-    return tx.asset.create({
+    const created = await tx.asset.create({
       data: {
         code: data.code,
         assetTypeId: data.assetTypeId,
@@ -213,6 +220,23 @@ router.post('/', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
       },
       include: ASSET_INCLUDE,
     });
+
+    if (data.userPassword) {
+      await tx.assetCredentials.create({
+        data: {
+          assetId: created.id,
+          encryptedData: encryptCredentials({
+            userName: '',
+            laptopPassword: data.userPassword,
+            cmsPassword: '',
+            hrmsPassword: '',
+            note: '',
+          }),
+        },
+      });
+    }
+
+    return created;
   });
 
   res.status(201).json(withDepreciation(asset));

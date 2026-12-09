@@ -208,6 +208,7 @@ function Field({ field: f, value, error, onChange, values }) {
         className={'ctrl' + (f.mono ? ' mono' : '')}
         id={id} name={f.name} type={inputType}
         step={f.type === 'percent' ? '0.1' : f.type === 'money' ? '1' : undefined}
+        maxLength={f.maxLength}
         max={f.type === 'date' && f.noFuture ? new Date().toISOString().slice(0, 10) : undefined}
         placeholder={f.placeholder || ''}
         autoComplete={f.type === 'password' ? 'new-password' : undefined}

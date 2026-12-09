@@ -7,7 +7,7 @@ import { TagPlate } from '../components/TagPlate.jsx';
 import { DepreciationCard } from '../components/DepreciationCard.jsx';
 import { ActivityRegister, AssetRegister, DisposalRegister, MovementRegister } from '../components/registers.jsx';
 import { EditingBanner } from '../components/RowActions.jsx';
-import { useReference, useScope } from '../components/Shell.jsx';
+import { useAuth, useReference, useScope } from '../components/Shell.jsx';
 import { WriteGuard } from '../components/WriteGuard.jsx';
 import { CUR, fdate, money, money2, today } from '../lib/format.js';
 
@@ -18,6 +18,7 @@ export function RegisterAssetPage() {
   const toast = useToast();
   const ref = useReference();
   const { business } = useScope();
+  const { user } = useAuth();
 
   const [values, setValues] = useState({});
   const [tick, setTick] = useState(0);
@@ -147,6 +148,12 @@ export function RegisterAssetPage() {
                   name: 'laptopName', label: 'Laptop name', type: 'text', span: 3, optional: true,
                   placeholder: 'e.g. Dell Latitude 5440',
                 },
+                ...(!editing && user?.role === 'ADMIN' ? [{
+                  name: 'userPassword', label: 'User Password', type: 'password', span: 3, optional: true,
+                  maxLength: 500,
+                  placeholder: 'Saved encrypted in Credentials',
+                  hint: 'Only Admins can add this here. View it later from the asset row’s Manage credentials action.',
+                }] : []),
                 {
                   name: 'detail', label: 'Asset description', type: 'textarea', span: 3, optional: true,
                   placeholder: 'Make, model, serial number, configuration, registration number',
