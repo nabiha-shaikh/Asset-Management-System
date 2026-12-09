@@ -220,6 +220,12 @@ const norm = (name) => String(name || '').trim().toLowerCase();
 // Field names that mean the same thing as an Ex-Employees column.
 const ALIASES = {
   '*': { 'user name': 'name', 'contact email': 'email' },
+  'employee-detail': {
+    'laptop name': 'user name',
+    'laptop password': 'user password',
+    'user name': 'user name',
+    'user password': 'user password',
+  },
   'ringcentral-dialers': {
     'dialer account': 'ringcentral',
     password: 'ringcentral password',
@@ -228,6 +234,14 @@ const ALIASES = {
 };
 const exNameFor = (section, fieldName) =>
   ALIASES[section]?.[norm(fieldName)] ?? ALIASES['*'][norm(fieldName)] ?? norm(fieldName);
+const originFieldName = (section, fieldName) => {
+  const name = norm(fieldName);
+  if (section === 'employee-detail') {
+    if (name === 'laptop name') return 'user name';
+    if (name === 'laptop password') return 'user password';
+  }
+  return name;
+};
 
 /** Real field rows for a section, writing out the "Field 1..N" defaults if needed. */
 async function materializeFields(tx, section) {
@@ -308,7 +322,8 @@ async function assignPreview(exRecord, target) {
 
   const values = targetFields.map((field) => {
     if (origin) {
-      const i = origin.fields.findIndex((name) => norm(name) === norm(field.name));
+      const targetName = originFieldName(target, field.name);
+      const i = origin.fields.findIndex((name) => originFieldName(target, name) === targetName);
       if (i >= 0) return String(origin.values[i] ?? '');
     }
     const want = exNameFor(target, field.name);
