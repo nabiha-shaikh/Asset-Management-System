@@ -94,7 +94,10 @@ export function AssetTypesPage() {
               toast('Asset type updated', `${values.name} saved.`);
             } else {
               const created = await api.post('/master/asset-types', values);
-              toast('Asset type created', `${created.name} is now available when registering assets.`);
+              toast(
+                created.reactivated ? 'Asset type restored' : 'Asset type created',
+                `${created.name} is now available when registering assets.`
+              );
             }
             await Promise.all([reload(), ref.reload()]);
             stop();

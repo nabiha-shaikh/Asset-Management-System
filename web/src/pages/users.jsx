@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from '../api.js';
 import { useResource } from '../lib/useResource.js';
 import { Form } from '../components/Form.jsx';
@@ -24,6 +24,7 @@ export default function UsersPage() {
     const [tick, setTick] = useState(0);
     const [manageTick, setManageTick] = useState(0);
     const [picked, setPicked] = useState('');
+    const manageFormRef = useRef(null);
 
     const bizOptions = (ref.businesses || []).map((b) => ({ value: b.id, label: `${b.name} · ${b.short}` }));
     const sameSet = (a = [], b = []) =>
@@ -70,6 +71,12 @@ export default function UsersPage() {
         } catch (err) {
             toast('Could not delete account', err.message, true);
         }
+    }
+
+    function selectAccountForPasswordReset(row) {
+        setPicked(row.id);
+        setManageTick((n) => n + 1);
+        manageFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     return (
@@ -125,9 +132,13 @@ export default function UsersPage() {
                     }}
                 />
 
-                <div className="ctx">
+                <div className="ctx" ref={manageFormRef}>
                     <Form
                         key={`manage-${manageTick}`}
+                        initial={{
+                            id: picked,
+                            businessIds: rows.find((u) => u.id === picked)?.businessIds || [],
+                        }}
                         cardTitle="Reset a password"
                         cardSub="Use this when someone is locked out or to change access. You can also select a suspended account, save its changes here, then restore it from the Accounts list."
                         submitLabel="Save changes"
@@ -261,6 +272,18 @@ export default function UsersPage() {
                             render: (r) => (r.active ? <Pill tone="ok">Active</Pill> : <Pill tone="mute">Suspended</Pill>),
                             sortValue: (r) => (r.active ? 1 : 0),
                             csv: (r) => (r.active ? 'Active' : 'Suspended'),
+                        },
+                        {
+                            key: 'passwordReset', label: 'Password', sortable: false, csv: () => '',
+                            render: (r) => (
+                                <button
+                                    className="btn btn-sm"
+                                    type="button"
+                                    onClick={() => selectAccountForPasswordReset(r)}
+                                >
+                                    Reset password
+                                </button>
+                            ),
                         },
                         { key: 'createdAt', label: 'Created', render: (r) => fdate(r.createdAt), sortValue: (r) => r.createdAt },
                         {

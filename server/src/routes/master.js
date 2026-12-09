@@ -177,8 +177,20 @@ router.post('/asset-types', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req,
   const data = parse(assetTypeSchema, req.body);
   await assertPrefixBusiness(data.code);
   if (data.depRate === undefined) data.depRate = 0;
-  const clash = await db.assetType.findUnique({ where: { code: data.code } });
-  if (clash) throw conflict('That prefix is already taken.', { code: 'That prefix is already taken.' });
+
+  const existing = await db.assetType.findUnique({ where: { code: data.code } });
+  if (existing) {
+    if (existing.active) {
+      throw conflict('That prefix is already taken.', { code: 'That prefix is already taken.' });
+    }
+
+    const restored = await db.assetType.update({
+      where: { id: existing.id },
+      data: { ...data, active: true },
+    });
+    return res.json({ ...plain(restored), reactivated: true });
+  }
+
   res.status(201).json(plain(await db.assetType.create({ data })));
 }));
 

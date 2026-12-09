@@ -6,6 +6,7 @@ export default function SignIn() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [challengeId, setChallengeId] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState(null);
@@ -89,17 +90,28 @@ export default function SignIn() {
 
                 <div className={'field' + (error ? ' err' : '')}>
                   <label htmlFor="password">Password</label>
-                  <input
-                    id="password"
-                    name="password"
-                    className="ctrl"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Your password"
-                  />
+                  <div className="signin-password">
+                    <input
+                      id="password"
+                      name="password"
+                      className="ctrl"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Your password"
+                    />
+                    <button
+                      className="password-toggle"
+                      type="button"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword((visible) => !visible)}
+                    >
+                      {showPassword ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
                   {error && <div className="msg">{error}</div>}
                 </div>
               </>

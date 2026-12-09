@@ -969,6 +969,33 @@ select.ctrl {
   color: var(--ink-3)
 }
 
+.signin-password {
+  position: relative
+}
+
+.signin-password .ctrl {
+  padding-right: 58px
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  transform: translateY(-50%);
+  border: 0;
+  padding: 5px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer
+}
+
+.password-toggle:hover {
+  color: var(--prussian)
+}
+
 .ctrl.mono {
   font-family: "IBM Plex Mono", monospace;
   font-size: 12.6px;
