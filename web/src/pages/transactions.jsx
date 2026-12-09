@@ -358,7 +358,7 @@ export function MovementPage() {
           <Form
             key={tick}
             cardTitle="Movement details"
-            cardSub="Record a change of owning company or custodian."
+            cardSub="Record a change of custodian or location. Leave the company unchanged to reassign only the custodian."
             submitLabel="Record movement"
             initial={{ date: today() }}
             onChange={setValues}
@@ -366,12 +366,13 @@ export function MovementPage() {
               { name: 'assetCode', label: 'Asset code', type: 'select', required: true, options: assetOptions, placeholder: 'Select an asset' },
               { name: 'date', label: 'Movement date', type: 'date', required: true, noFuture: true, validate: (v) => (v > today() ? 'Movement date cannot be in the future.' : null) },
               { name: 'approvedById', label: 'Approved by', type: 'select', required: true, options: ref.opt?.authorities || [], placeholder: 'Authorising officer' },
-              { name: 'toCompanyId', label: 'Transfer to company', type: 'select', required: true, options: ref.opt?.businesses || [], placeholder: 'Receiving company' },
+              { name: 'toCompanyId', label: 'Transfer to company', type: 'select', optional: true, options: ref.opt?.businesses || [], placeholder: 'Leave blank to keep the same company' },
               {
-                name: 'toEmployeeId', label: 'New custodian', type: 'select', optional: true, options: ref.opt?.employees || [], placeholder: 'Leave blank to keep the same',
+                name: 'toEmployeeId', label: 'New custodian', type: 'select', optional: true, options: ref.opt?.employees || [], placeholder: 'Select a new custodian',
+                hint: 'Leave blank to keep the current custodian.',
                 validate: (v, all) => {
                   const a = (live || []).find((x) => x.code === all.assetCode);
-                  const sameCompany = a && all.toCompanyId === a.businessId;
+                  const sameCompany = a && (!all.toCompanyId || all.toCompanyId === a.businessId);
                   const sameCustodian = !v || v === a?.employeeId;
                   return sameCompany && sameCustodian
                     ? 'Nothing changes. Pick another company or a new custodian.'
@@ -386,7 +387,12 @@ export function MovementPage() {
             ]}
             onSubmit={async (v) => {
               const created = await api.post('/transactions/movements', v);
-              toast('Movement recorded', `${created.asset.code} is now with ${created.toCompany.name}.`);
+              toast(
+                'Movement recorded',
+                created.toEmployee
+                  ? `${created.asset.code} is now assigned to ${created.toEmployee.name}. Its code and QR stay unchanged.`
+                  : `${created.asset.code} is now with ${created.toCompany.name}.`
+              );
               setValues({});
               setTick((n) => n + 1);
             }}

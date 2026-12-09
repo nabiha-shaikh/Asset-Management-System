@@ -318,9 +318,9 @@ function ActionSheet({ row, action, onClose, onChanged }) {
         const fields = [
             { name: 'date', label: 'Movement date', type: 'date', required: true, noFuture: true, validate: notFuture },
             { name: 'approvedById', label: 'Approved by', type: 'select', required: true, options: ref.opt?.authorities || [], placeholder: 'Authorising officer' },
-            { name: 'toStationId', label: 'Moving to', type: 'select', required: true, options: ref.opt?.stations || [], placeholder: 'Destination station' },
-            { name: 'toCompanyId', label: 'Transfer to company', type: 'select', required: true, options: ref.opt?.businesses || [], placeholder: 'Receiving company' },
-            { name: 'toEmployeeId', label: 'New custodian', type: 'select', optional: true, options: ref.opt?.employees || [], placeholder: 'Leave blank to keep the same' },
+            { name: 'toStationId', label: 'Moving to', type: 'select', optional: true, options: ref.opt?.stations || [], placeholder: 'Leave blank to keep the same station' },
+            { name: 'toCompanyId', label: 'Transfer to company', type: 'select', optional: true, options: ref.opt?.businesses || [], placeholder: 'Leave blank to keep the same company' },
+            { name: 'toEmployeeId', label: 'New custodian', type: 'select', optional: true, options: ref.opt?.employees || [], placeholder: 'Select a new custodian', hint: 'Leave blank to keep the current custodian.' },
             { name: 'cost', label: 'Movement cost', type: 'money', prefix: CUR, optional: true, placeholder: '0', hint: 'Freight, labour, reinstallation.' },
             { name: 'jvRef', label: 'Reference JV', type: 'text', mono: true, optional: true, placeholder: 'JV-2026-0000', hint: 'Required when the owning company changes.' },
             {
@@ -332,7 +332,7 @@ function ActionSheet({ row, action, onClose, onChanged }) {
 
         return shell(
             'Move this asset',
-            'The from side is read from the register by the server, so only the destination is needed.',
+            'Choose a new custodian or location. Leave company and station blank to keep them unchanged.',
             <Form
                 fields={fields}
                 initial={{ date: today() }}
@@ -340,7 +340,12 @@ function ActionSheet({ row, action, onClose, onChanged }) {
                 resetOnSuccess={false}
                 onSubmit={async (v) => {
                     const created = await api.post('/transactions/movements', { ...v, assetCode: row.code });
-                    toast('Movement recorded', `${row.code} is now held at ${created.toStation.name}.`);
+                    toast(
+                        'Movement recorded',
+                        created.toEmployee
+                            ? `${row.code} is now assigned to ${created.toEmployee.name}. Its code and QR stay unchanged.`
+                            : `${row.code} is now held at ${created.toStation.name}.`
+                    );
                     onClose();
                     await onChanged?.();
                     return created;

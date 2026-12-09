@@ -96,6 +96,7 @@ export function MovementRegister({ title, sub, refreshKey, simple }) {
     toStationId: m.toStationId,
     fromCo: m.fromCompany.short,
     toCo: m.toCompany.short,
+    toEmployee: m.toEmployee?.name,
     interCompany: m.interCompany,
     description: m.description,
     approver: m.approvedBy.name,
@@ -108,7 +109,7 @@ export function MovementRegister({ title, sub, refreshKey, simple }) {
   return (
     <DataTable
       title={title} sub={sub} rows={rows} loading={loading} error={error} onRetry={reload}
-      searchKeys={['assetCode', 'description', 'fromName', 'toName']}
+      searchKeys={['assetCode', 'description', 'fromName', 'toName', 'toEmployee']}
       scopeLabel={label}
       defaultSort="date" defaultDir="desc"
       filters={simple ? [] : [{
@@ -128,6 +129,7 @@ export function MovementRegister({ title, sub, refreshKey, simple }) {
           render: (r) => (r.interCompany ? <Pill tone="info">{r.fromCo} → {r.toCo}</Pill> : r.toCo),
           csv: (r) => (r.interCompany ? `${r.fromCo} to ${r.toCo}` : r.toCo),
         },
+        { key: 'toEmployee', label: 'New custodian', render: (r) => r.toEmployee || '—' },
         { key: 'description', label: 'Reason', cls: 'wrap' },
         { key: 'approver', label: 'Approved by' },
         //...(simple ? [] : [{ key: 'jv', label: 'JV ref', cls: 'code' }]),

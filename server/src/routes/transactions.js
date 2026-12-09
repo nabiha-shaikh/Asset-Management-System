@@ -131,7 +131,7 @@ const movementSchema = z.object({
   approvedById: z.string().uuid('Select an authorising officer.'),
   // Stations are no longer picked on the form; see below.
   toStationId: z.string().uuid().optional().or(z.literal('')),
-  toCompanyId: z.string().uuid('Select the receiving company.'),
+  toCompanyId: z.string().uuid('Select the receiving company.').optional().or(z.literal('')),
   toEmployeeId: z.string().uuid().optional().or(z.literal('')),
   cost: z.coerce.number().min(0).optional().default(0),
   jvRef: z.string().trim().optional().or(z.literal('')),
@@ -143,6 +143,7 @@ router.post('/movements', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, r
 
   const asset = await liveAsset(req, data.assetCode);
 
+  data.toCompanyId = data.toCompanyId || asset.businessId;
   assertAllowed(req, data.toCompanyId, 'toCompanyId');
 
   // The from side is always read from the register rather than trusted from the
