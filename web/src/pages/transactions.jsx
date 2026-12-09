@@ -52,8 +52,8 @@ export function RegisterAssetPage() {
   const employee = ref.employeeById?.[values.employeeId];
   const biz = ref.businessById?.[values.businessId];
 
-  const recent = useMemo(
-    () => (assets || []).slice(-12).reverse().map(toRow),
+  const registeredAssets = useMemo(
+    () => (assets || []).map(toRow),
     [assets]
   );
 
@@ -80,7 +80,7 @@ export function RegisterAssetPage() {
                 code: editing.code,
                 assetTypeId: editing.assetTypeId,
                 businessId: editing.businessId,
-                employeeId: editing.employeeId,
+                employeeId: editing.employeeId || '',
                 procurementDate: editing.procurementDate ? String(editing.procurementDate).slice(0, 10) : '',
                 procureCompanyId: editing.procureCompanyId,
                 vendorId: editing.vendorId,
@@ -127,7 +127,11 @@ export function RegisterAssetPage() {
                   },
                 },
                 { name: 'businessId', label: 'Business', type: 'select', required: true, options: ref.opt?.businesses || [], placeholder: 'Which company owns it' },
-                { name: 'employeeId', label: 'Custodian', type: 'select', required: true, options: ref.opt?.employees || [], placeholder: 'Who is responsible for it' },
+                {
+                  name: 'employeeId', label: 'Custodian', type: 'select', optional: true,
+                  options: ref.opt?.employees || [], placeholder: 'Leave blank if unassigned',
+                  hint: 'You can assign a custodian later by editing this asset.',
+                },
                 {
                   name: 'procurementDate', label: 'Procurement date', type: 'date', optional: true, noFuture: true,
                   hint: 'Leave blank if unknown. Depreciation starts once a procurement date is recorded.',
@@ -197,9 +201,9 @@ export function RegisterAssetPage() {
 
       <div style={{ marginTop: 18 }}>
         <AssetRegister
-          title="Recently registered"
-          sub="The last twelve assets added to the register."
-          rows={recent} loading={loading} error={error} reload={reload}
+          title="All registered assets"
+          sub="Every asset in this register."
+          rows={registeredAssets} loading={loading} error={error} reload={reload}
           compact refKit={ref} onEdit={startEdit}
         />
       </div>
@@ -217,8 +221,8 @@ export function toRow(a) {
     detail: a.detail,
     stationId: a.currentStationId,
     stationName: a.currentStation?.name,
-    custodian: a.employee?.name,
-    custodianEmail: a.employee?.email,
+    custodian: a.employee?.name || 'Unassigned',
+    custodianEmail: a.employee?.email || '',
     vendorName: a.vendor?.name,
     procurementDate: a.procurementDate,
     cost: Number(a.cost),
@@ -422,7 +426,7 @@ export function MovementPage() {
                   <span className="eyebrow">Spot</span>
                   <span>{asset.officeLocation || '—'}</span>
                   <span className="eyebrow">Custodian</span>
-                  <span>{asset.employee.name}</span>
+                  <span>{asset.employee?.name || 'Unassigned'}</span>
                   <span className="eyebrow">Book value</span>
                   <span className="mono">{CUR} {money(asset.depreciation.nbv)}</span>
                 </div>

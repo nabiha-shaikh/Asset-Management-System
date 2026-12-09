@@ -49,6 +49,7 @@ export async function forceRemove(model, id) {
         if (model === 'employee') {
             await tx.activity.updateMany({ where: { procureById: id }, data: { procureById: null } });
             await tx.movement.updateMany({ where: { toEmployeeId: id }, data: { toEmployeeId: null } });
+            await tx.movement.updateMany({ where: { fromEmployeeId: id }, data: { fromEmployeeId: null } });
             // A portal account outlives the directory entry it was linked to.
             await tx.user.updateMany({ where: { employeeId: id }, data: { employeeId: null } });
             count('assets', await tx.asset.deleteMany({ where: { employeeId: id } }));

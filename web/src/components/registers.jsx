@@ -97,6 +97,12 @@ export function MovementRegister({ title, sub, refreshKey, simple }) {
     fromCo: m.fromCompany.short,
     toCo: m.toCompany.short,
     toEmployee: m.toEmployee?.name,
+    fromCustodian: m.custodianSnapshotCaptured
+      ? m.fromEmployeeName || 'Unassigned'
+      : m.fromEmployeeName || '—',
+    newCustodian: m.custodianSnapshotCaptured
+      ? m.toEmployeeName || 'Unassigned'
+      : m.toEmployee?.name || '—',
     interCompany: m.interCompany,
     description: m.description,
     approver: m.approvedBy.name,
@@ -109,7 +115,7 @@ export function MovementRegister({ title, sub, refreshKey, simple }) {
   return (
     <DataTable
       title={title} sub={sub} rows={rows} loading={loading} error={error} onRetry={reload}
-      searchKeys={['assetCode', 'description', 'fromName', 'toName', 'toEmployee']}
+      searchKeys={['assetCode', 'description', 'fromName', 'toName', 'fromCustodian', 'newCustodian']}
       scopeLabel={label}
       defaultSort="date" defaultDir="desc"
       filters={simple ? [] : [{
@@ -129,7 +135,8 @@ export function MovementRegister({ title, sub, refreshKey, simple }) {
           render: (r) => (r.interCompany ? <Pill tone="info">{r.fromCo} → {r.toCo}</Pill> : r.toCo),
           csv: (r) => (r.interCompany ? `${r.fromCo} to ${r.toCo}` : r.toCo),
         },
-        { key: 'toEmployee', label: 'New custodian', render: (r) => r.toEmployee || '—' },
+        { key: 'fromCustodian', label: 'Previous custodian', render: (r) => r.fromCustodian || '—' },
+        { key: 'newCustodian', label: 'New custodian', render: (r) => r.newCustodian || '—' },
         { key: 'description', label: 'Reason', cls: 'wrap' },
         { key: 'approver', label: 'Approved by' },
         //...(simple ? [] : [{ key: 'jv', label: 'JV ref', cls: 'code' }]),
@@ -228,7 +235,7 @@ export function AssetRegister({ title, sub, rows, loading, error, reload, compac
     { key: 'status', label: 'Status', render: (r) => <StatusPill status={r.status} />, csv: (r) => STATUS[r.status]?.label },
   ];
 
-  // The compact table ("Recently registered") leaves out acquired date and station.
+  // The compact table leaves out acquired date and station.
   const short = wide.filter((c) => c.key !== 'procurementDate' && c.key !== 'stationName');
 
   return (

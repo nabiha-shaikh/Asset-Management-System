@@ -111,7 +111,7 @@ const assetSchema = z.object({
   // Station, voucher, rate and office location are no longer asked for on the
   // form. The columns still exist, so they get sensible defaults below.
   currentStationId: z.string().uuid().optional().or(z.literal('')),
-  employeeId: z.string().uuid('Select a custodian.'),
+  employeeId: z.string().uuid().optional().or(z.literal('')),
   laptopName: z.string().trim().max(200).optional().or(z.literal('')),
   procurementDate: z.string().date('Enter a valid date.').optional().or(z.literal('')),
   procureCompanyId: z.string().uuid('Select the company that paid.'),
@@ -195,7 +195,7 @@ router.post('/', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
         businessId: data.businessId,
         currentStationId: data.currentStationId,
         previousStationId: data.previousStationId || null,
-        employeeId: data.employeeId,
+        employeeId: data.employeeId || null,
         laptopName: data.laptopName || null,
         officeLocation: data.officeLocation,
         detail: data.detail || null,
@@ -233,7 +233,7 @@ const VALUATION = ['cost', 'depRate', 'salvageValue', 'procurementDate'];
 const patchSchema = z.object({
   detail: z.string().trim().optional(),
   officeLocation: z.string().trim().min(1, 'Say where inside the station it sits.').optional(),
-  employeeId: z.string().uuid('Select a custodian.').optional(),
+  employeeId: z.string().uuid().optional().or(z.literal('')),
   laptopName: z.string().trim().max(200).optional().or(z.literal('')),
   currentStationId: z.string().uuid('Select a station.').optional(),
   previousStationId: z.string().uuid().optional().or(z.literal('')),

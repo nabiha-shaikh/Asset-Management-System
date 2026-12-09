@@ -562,7 +562,7 @@ router.delete('/employees/:id', requireRole('ADMIN'), wrap(async (req, res) => {
     where: { id: req.params.id },
     include: {
       custodyOf: { select: { code: true, active: true } },
-      _count: { select: { arranged: true, movedTo: true } },
+      _count: { select: { arranged: true, movedFrom: true, movedTo: true } },
     },
   });
   if (!employee) throw notFound('Employee');
@@ -575,7 +575,8 @@ router.delete('/employees/:id', requireRole('ADMIN'), wrap(async (req, res) => {
     );
   }
 
-  const dependents = employee.custodyOf.length + employee._count.arranged + employee._count.movedTo;
+  const dependents = employee.custodyOf.length + employee._count.arranged
+    + employee._count.movedFrom + employee._count.movedTo;
 
   if (dependents === 0) {
     await db.$transaction(async (tx) => {

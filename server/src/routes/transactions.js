@@ -184,6 +184,21 @@ router.post('/movements', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, r
   if (!toStation) throw notFound('Station');
 
   const movement = await db.$transaction(async (tx) => {
+    const fromEmployee = asset.employeeId
+      ? await tx.employee.findUnique({
+        where: { id: asset.employeeId },
+        select: { id: true, name: true },
+      })
+      : null;
+    if (asset.employeeId && !fromEmployee) throw notFound('Current custodian');
+    const nextEmployee = data.toEmployeeId
+      ? await tx.employee.findUnique({
+        where: { id: data.toEmployeeId },
+        select: { id: true, name: true },
+      })
+      : fromEmployee;
+    if (data.toEmployeeId && !nextEmployee) throw notFound('New custodian');
+
     const created = await tx.movement.create({
       data: {
         assetId: asset.id,
@@ -194,7 +209,11 @@ router.post('/movements', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, r
         toStationId: data.toStationId,
         fromCompanyId,
         toCompanyId: data.toCompanyId,
+        fromEmployeeId: fromEmployee?.id || null,
+        fromEmployeeName: fromEmployee?.name ?? null,
         toEmployeeId: data.toEmployeeId || null,
+        toEmployeeName: nextEmployee?.name ?? null,
+        custodianSnapshotCaptured: true,
         cost: data.cost,
         jvRef: data.jvRef || null,
       },
@@ -397,6 +416,7 @@ router.post('/movements/:id/void', requireRole('ADMIN'), wrap(async (req, res) =
       data: {
         currentStationId: movement.fromStationId,
         businessId: movement.fromCompanyId,
+        ...(movement.custodianSnapshotCaptured ? { employeeId: movement.fromEmployeeId } : {}),
         previousStationId: null,
       },
     });

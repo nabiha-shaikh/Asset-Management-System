@@ -175,6 +175,7 @@ model Employee {
   user       User?
   custodyOf  Asset[]
   arranged   Activity[]
+  movedFrom  Movement[] @relation("MoveFromEmployee")
   movedTo    Movement[] @relation("MoveToEmployee")
 }
 
@@ -185,7 +186,7 @@ model Asset {
   businessId        String
   currentStationId  String
   previousStationId String?
-  employeeId        String
+  employeeId        String?
   officeLocation    String
   laptopName        String?
   detail            String?
@@ -212,7 +213,7 @@ model Asset {
   procureCompany  Business  @relation("AssetProcurer", fields: [procureCompanyId], references: [id])
   currentStation  Station   @relation("AssetCurrentStation", fields: [currentStationId], references: [id])
   previousStation Station?  @relation("AssetPreviousStation", fields: [previousStationId], references: [id])
-  employee        Employee  @relation(fields: [employeeId], references: [id])
+  employee        Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
   vendor          Vendor    @relation(fields: [vendorId], references: [id])
   approvedBy      Authority @relation(fields: [approvedById], references: [id])
 
@@ -293,7 +294,11 @@ model Movement {
   toStationId   String
   fromCompanyId String
   toCompanyId   String
+  fromEmployeeId String?
+  fromEmployeeName String?
   toEmployeeId  String?
+  toEmployeeName String?
+  custodianSnapshotCaptured Boolean @default(false)
   cost          Decimal  @db.Decimal(16, 2) @default(0)
   jvRef         String?
   createdAt     DateTime @default(now())
@@ -306,10 +311,12 @@ model Movement {
   toStation   Station   @relation("MoveToStation", fields: [toStationId], references: [id])
   fromCompany Business  @relation("MoveFromCompany", fields: [fromCompanyId], references: [id])
   toCompany   Business  @relation("MoveToCompany", fields: [toCompanyId], references: [id])
+  fromEmployee Employee? @relation("MoveFromEmployee", fields: [fromEmployeeId], references: [id], onDelete: SetNull)
   toEmployee  Employee? @relation("MoveToEmployee", fields: [toEmployeeId], references: [id])
 
   @@index([assetId])
   @@index([date])
+  @@index([fromEmployeeId])
 }
 
 model Disposal {
