@@ -70,7 +70,7 @@ export default function AssetDetailPage() {
         </div>
 
         <p className="asset-receipt-security">
-          Laptop passwords are not printed on receipts. Administrators can access them in the protected Credentials portal.
+          Credentials are not shown on receipts. Administrators can access them in the protected Credentials portal.
         </p>
       </Card>
     </div>

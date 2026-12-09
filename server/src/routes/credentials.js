@@ -10,6 +10,7 @@ import { parse } from './master.js';
 const router = Router();
 
 const emptyCredentials = {
+  userName: '',
   laptopPassword: '',
   cmsPassword: '',
   hrmsPassword: '',
@@ -17,6 +18,7 @@ const emptyCredentials = {
 };
 
 const credentialsSchema = z.object({
+  userName: z.string().max(500).optional(),
   laptopPassword: z.string().max(500),
   cmsPassword: z.string().max(500),
   hrmsPassword: z.string().max(500),
@@ -38,13 +40,17 @@ router.get('/:code', requireRole('ADMIN'), wrap(async (req, res) => {
   const asset = await findAuthorizedAsset(req);
   const record = await db.assetCredentials.findUnique({ where: { assetId: asset.id } });
 
-  res.json(record ? decryptCredentials(record.encryptedData) : emptyCredentials);
+  res.json({ ...emptyCredentials, ...(record ? decryptCredentials(record.encryptedData) : {}) });
 }));
 
 router.patch('/:code', requireRole('ADMIN'), wrap(async (req, res) => {
   res.set('Cache-Control', 'no-store, private');
   const asset = await findAuthorizedAsset(req);
   const credentials = parse(credentialsSchema, req.body);
+  if (credentials.userName === undefined) {
+    const record = await db.assetCredentials.findUnique({ where: { assetId: asset.id } });
+    credentials.userName = record ? decryptCredentials(record.encryptedData).userName || '' : '';
+  }
   const encryptedData = encryptCredentials(credentials);
 
   await db.assetCredentials.upsert({

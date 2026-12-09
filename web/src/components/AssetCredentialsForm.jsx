@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { Icon, useToast } from './ui.jsx';
 
 const EMPTY = {
+  userName: '',
   laptopPassword: '',
   cmsPassword: '',
   hrmsPassword: '',
@@ -11,7 +12,7 @@ const EMPTY = {
 };
 
 const SECRET_FIELDS = [
-  ['laptopPassword', 'Laptop password'],
+  ['laptopPassword', 'User Password'],
   ['cmsPassword', 'CMS password'],
   ['hrmsPassword', 'HRMS password'],
 ];
@@ -87,6 +88,18 @@ export function AssetCredentialsForm({ row, onSaved }) {
         These values are encrypted in the database and only available to administrators.
         Password inputs are masked; use Show only when needed.
       </p>
+      <div className="field" style={{ marginBottom: 12 }}>
+        <label htmlFor="credential-userName">User Name</label>
+        <input
+          id="credential-userName"
+          className="ctrl"
+          type="text"
+          maxLength={500}
+          autoComplete="username"
+          value={values.userName}
+          onChange={(e) => setField('userName', e.target.value)}
+        />
+      </div>
       {SECRET_FIELDS.map(([name, label]) => (
         <div className="field" key={name} style={{ marginBottom: 12 }}>
           <label htmlFor={`credential-${name}`}>{label}</label>
