@@ -431,7 +431,7 @@ export function StationsPage() {
 /* ========================================================================== */
 /* MD-05  Employee directory                                                   */
 /* ========================================================================== */
-const DEPARTMENTS = ['Sales', 'Finance', 'IT', 'Human Resources', 'Operations', 'Logistics', 'Admin']
+const DEPARTMENTS = ['Sales', 'Finance', 'IT', 'Human Resources', 'Operations', 'Logistics', 'Admin', 'Equipment']
   .map((d) => ({ value: d, label: d }));
 
 export function EmployeesPage() {
