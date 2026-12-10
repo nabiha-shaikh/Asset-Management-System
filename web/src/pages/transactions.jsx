@@ -50,6 +50,9 @@ export function RegisterAssetPage() {
   });
 
   const type = ref.typeById?.[values.assetTypeId];
+  const isComputerAccessories = (assetTypeId) =>
+    ref.typeById?.[assetTypeId]?.name?.trim().toLowerCase() === 'computer accessories';
+  const showComputerFields = isComputerAccessories(values.assetTypeId || editing?.assetTypeId);
   const employee = ref.employeeById?.[values.employeeId];
   const biz = ref.businessById?.[values.businessId];
 
@@ -145,11 +148,11 @@ export function RegisterAssetPage() {
 
                 { type: 'divider', label: 'Description and valuation' },
 
-                {
+                ...(showComputerFields ? [{
                   name: 'laptopName', label: 'Laptop name', type: 'text', span: 3, optional: true,
                   placeholder: 'e.g. Dell Latitude 5440',
-                },
-                ...(user?.role === 'ADMIN' ? [{
+                }] : []),
+                ...(showComputerFields && user?.role === 'ADMIN' ? [{
                   name: 'userPassword', label: 'User Password', type: 'password', span: 3, optional: true,
                   maxLength: 500,
                   placeholder: 'Saved encrypted in Credentials',
@@ -174,12 +177,18 @@ export function RegisterAssetPage() {
                 { name: 'createdDate', label: 'Register entry date', type: 'date', optional: true, hint: 'Defaults to today if left blank.' },
               ]}
               onSubmit={async (v) => {
+                const payload = { ...v };
+                if (!isComputerAccessories(payload.assetTypeId)) {
+                  delete payload.laptopName;
+                  delete payload.userPassword;
+                }
+
                 if (editing) {
-                  const saved = await api.patch(`/assets/${editing.code}`, v);
+                  const saved = await api.patch(`/assets/${editing.code}`, payload);
                   toast('Asset updated', `${saved.code} saved.`);
                   setEditing(null);
                 } else {
-                  const created = await api.post('/assets', v);
+                  const created = await api.post('/assets', payload);
                   toast('Asset registered', `${created.code} is on the register.`);
                 }
                 setValues({});
