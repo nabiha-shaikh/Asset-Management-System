@@ -474,18 +474,21 @@ router.get('/employees', wrap(async (req, res) => {
 
 const EMPLOYEE_CODE_FORMAT = /^EMP-\d{3}$/i;
 const EMPLOYEE_CODE_MESSAGE = 'Use format EMP-013 (EMP- followed by 3 digits).';
+const employeeCodeSchema = z.string().trim()
+  .regex(EMPLOYEE_CODE_FORMAT, EMPLOYEE_CODE_MESSAGE)
+  .transform((code) => code.toUpperCase())
+  .optional()
+  .or(z.literal(''));
 
 const employeeSchema = z.object({
-  empCode: z.string().trim().regex(EMPLOYEE_CODE_FORMAT, EMPLOYEE_CODE_MESSAGE).transform((code) => code.toUpperCase()),
+  empCode: employeeCodeSchema,
   name: z.string().trim().min(2, 'Enter the full name.'),
   designation: z.string().trim().min(2, 'Enter a job title.'),
   dept: z.string().trim().min(2, 'Enter a department.'),
   email: z.string().trim().toLowerCase().email('Enter a valid email address.').optional().or(z.literal('')),
 });
 
-const employeePatchSchema = employeeSchema.extend({
-  empCode: z.string().trim().optional(),
-}).partial();
+const employeePatchSchema = employeeSchema.partial();
 
 router.post('/employees', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
   const data = parse(employeeSchema, req.body);
@@ -512,7 +515,7 @@ router.post('/employees', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, r
   }
 
   const created = await db.employee.create({
-    data: { ...data, email: data.email || null },
+    data: { ...data, empCode: data.empCode || null, email: data.email || null },
   });
   res.status(201).json(plain(created));
 }));
@@ -522,17 +525,9 @@ router.patch('/employees/:id', requireRole('ADMIN', 'CONTROLLER'), wrap(async (r
 
   const existing = await db.employee.findUnique({
     where: { id: req.params.id },
-    select: { id: true, empCode: true },
+    select: { id: true },
   });
   if (!existing) throw notFound('Employee');
-
-  if (data.empCode !== undefined && data.empCode !== existing.empCode) {
-    const normalizedCode = data.empCode.toUpperCase();
-    if (!EMPLOYEE_CODE_FORMAT.test(normalizedCode)) {
-      throw badRequest('Check the highlighted fields.', { empCode: EMPLOYEE_CODE_MESSAGE });
-    }
-    data.empCode = normalizedCode;
-  }
 
   if (data.empCode) {
     const taken = await db.employee.findUnique({ where: { empCode: data.empCode } });
@@ -549,7 +544,14 @@ router.patch('/employees/:id', requireRole('ADMIN', 'CONTROLLER'), wrap(async (r
   }
 
   const row = await db.employee
-    .update({ where: { id: req.params.id }, data: { ...data, ...(data.email === '' ? { email: null } : {}) } })
+    .update({
+      where: { id: req.params.id },
+      data: {
+        ...data,
+        ...(data.empCode === '' ? { empCode: null } : {}),
+        ...(data.email === '' ? { email: null } : {}),
+      },
+    })
     .catch(() => null);
   if (!row) throw notFound('Employee');
   res.json(plain(row));

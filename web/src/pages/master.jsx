@@ -462,11 +462,12 @@ export function EmployeesPage() {
           submitLabel={editing ? 'Save changes' : 'Add employee'}
           fields={[
             {
-              name: 'empCode', label: 'Employee code', type: 'text', required: true, mono: true,
+              name: 'empCode', label: 'Employee code', type: 'text', optional: true, mono: true,
               placeholder: 'EMP-013',
-              hint: 'Use EMP- followed by 3 digits, for example EMP-013. Must be unique.',
+              hint: 'Optional. If entered, use EMP- followed by 3 digits, for example EMP-013. Must be unique.',
               validate: (v) => {
                 const code = String(v || '').trim();
+                if (!code) return null;
                 if (editing?.empCode && code === editing.empCode) return null;
                 return /^EMP-\d{3}$/i.test(code) ? null : 'Use format EMP-013 (EMP- followed by 3 digits).';
               },
