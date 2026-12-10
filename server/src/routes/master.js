@@ -495,9 +495,11 @@ router.post('/employees', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, r
 
   // The payroll number is the one identifier that must never repeat, so it is
   // checked before the softer duplicate-name warning below.
-  const codeTaken = await db.employee.findUnique({ where: { empCode: data.empCode } });
-  if (codeTaken) {
-    throw conflict('That employee code is already in use.', { empCode: `${codeTaken.name} already uses it.` });
+  if (data.empCode) {
+    const codeTaken = await db.employee.findUnique({ where: { empCode: data.empCode } });
+    if (codeTaken) {
+      throw conflict('That employee code is already in use.', { empCode: `${codeTaken.name} already uses it.` });
+    }
   }
 
   // Two people with the same name in the same department is almost always a
