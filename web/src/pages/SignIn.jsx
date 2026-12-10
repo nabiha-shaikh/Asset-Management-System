@@ -20,9 +20,14 @@ export default function SignIn() {
 
     try {
       if (!challengeId) {
+        const submittedEmail = String(formData.get('username') || '').trim();
+        const submittedPassword = String(formData.get('password') || '');
+        setEmail(submittedEmail);
+        setPassword(submittedPassword);
+
         const result = await signIn(
-          String(formData.get('email') || '').trim(),
-          String(formData.get('password') || '')
+          submittedEmail,
+          submittedPassword
         );
 
         if (!result.challengeId) {
@@ -77,12 +82,15 @@ export default function SignIn() {
                   <label htmlFor="email">Email</label>
                   <input
                     id="email"
-                    name="email"
+                    name="username"
                     className="ctrl"
                     type="email"
                     autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     required
-                    value={email}
+                    defaultValue={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@company.com"
                   />
@@ -98,7 +106,7 @@ export default function SignIn() {
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="current-password"
                       required
-                      value={password}
+                      defaultValue={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Your password"
                     />
