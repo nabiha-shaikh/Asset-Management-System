@@ -143,7 +143,7 @@ export function RegisterAssetPage() {
                   validate: (v) => (v > today() ? 'Procurement cannot be in the future.' : null),
                 },
                 { name: 'procureCompanyId', label: 'Procured by', type: 'select', required: true, options: ref.opt?.businesses || [], placeholder: 'Company that paid' },
-                { name: 'vendorId', label: 'Vendor', type: 'select', required: true, options: ref.opt?.vendors || [], placeholder: 'Who supplied it' },
+                { name: 'vendorId', label: 'Vendor', type: 'select', optional: true, options: ref.opt?.vendors || [], placeholder: 'Who supplied it' },
                 { name: 'approvedById', label: 'Approved by', type: 'select', required: true, options: ref.opt?.authorities || [], placeholder: 'Authorising officer' },
 
                 { type: 'divider', label: 'Description and valuation' },
