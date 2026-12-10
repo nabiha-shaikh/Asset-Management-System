@@ -171,7 +171,7 @@ export function RegisterAssetPage() {
                   name: 'status', label: 'Status', type: 'seg', required: true,
                   options: [
                     { value: 'ACTIVE', label: 'In service', tone: 'ok' },
-                    { value: 'IDLE', label: 'Idle / store', tone: 'mute' },
+                    { value: 'IDLE', label: 'Not In Use', tone: 'mute' },
                   ],
                 },
                 { name: 'createdDate', label: 'Register entry date', type: 'date', optional: true, hint: 'Defaults to today if left blank.' },
