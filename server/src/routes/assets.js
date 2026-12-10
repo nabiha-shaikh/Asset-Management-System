@@ -4,7 +4,7 @@ import { db, plain } from '../db.js';
 import { wrap, badRequest, conflict, notFound } from '../lib/errors.js';
 import { peekCode, typeBusiness } from '../lib/codes.js';
 import { depreciation } from '../lib/depreciation.js';
-import { encryptCredentials } from '../lib/credentialsCrypto.js';
+import { decryptCredentials, encryptCredentials } from '../lib/credentialsCrypto.js';
 import { requireRole } from '../auth.js';
 import { parse } from './master.js';
 import { assertAllowed, mayUse, scopeWhere } from '../lib/scope.js';
@@ -265,6 +265,7 @@ const patchSchema = z.object({
   vendorId: z.string().uuid('Select a vendor.').optional(),
   approvedById: z.string().uuid('Select an authorising officer.').optional(),
   status: z.enum(['ACTIVE', 'IDLE', 'REPAIR', 'TRANSIT']).optional(),
+  userPassword: z.string().max(500).optional(),
 
   cost: optionalCostSchema,
   depRate: z.coerce.number().min(0).max(100, 'Enter a rate between 0 and 100.').optional(),
@@ -275,6 +276,11 @@ const patchSchema = z.object({
 
 router.patch('/:code', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
   const data = parse(patchSchema, req.body);
+  if (data.userPassword && req.user.role !== 'ADMIN') {
+    throw badRequest('Only an administrator can save credentials during registration.', {
+      userPassword: 'Ask an administrator to enter this credential.',
+    });
+  }
 
   const existing = await db.asset.findUnique({ where: { code: req.params.code } });
   if (!existing || !mayUse(req, existing.businessId)) throw notFound('Asset');
@@ -323,10 +329,32 @@ router.patch('/:code', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res)
     update.detail = `${update.detail ?? existing.detail ?? ''}\n${note}`.trim();
   }
 
-  const asset = await db.asset.update({
-    where: { code: req.params.code },
-    data: update,
-    include: ASSET_INCLUDE,
+  const asset = await db.$transaction(async (tx) => {
+    const updated = await tx.asset.update({
+      where: { code: req.params.code },
+      data: update,
+      include: ASSET_INCLUDE,
+    });
+
+    if (data.userPassword) {
+      const record = await tx.assetCredentials.findUnique({ where: { assetId: existing.id } });
+      const credentials = {
+        userName: '',
+        laptopPassword: '',
+        cmsPassword: '',
+        hrmsPassword: '',
+        note: '',
+        ...(record ? decryptCredentials(record.encryptedData) : {}),
+        laptopPassword: data.userPassword,
+      };
+      await tx.assetCredentials.upsert({
+        where: { assetId: existing.id },
+        create: { assetId: existing.id, encryptedData: encryptCredentials(credentials) },
+        update: { encryptedData: encryptCredentials(credentials) },
+      });
+    }
+
+    return updated;
   });
   res.json(withDepreciation(asset));
 }));

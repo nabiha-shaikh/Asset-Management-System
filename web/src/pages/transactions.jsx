@@ -91,6 +91,7 @@ export function RegisterAssetPage() {
                 cost: editing.cost,
                 status: ['ACTIVE', 'IDLE'].includes(editing.status) ? editing.status : 'ACTIVE',
                 createdDate: String(editing.createdDate).slice(0, 10),
+                userPassword: '',
               } : { status: 'ACTIVE', businessId: business || '' }}
               onChange={setValues}
               fields={[
@@ -148,11 +149,11 @@ export function RegisterAssetPage() {
                   name: 'laptopName', label: 'Laptop name', type: 'text', span: 3, optional: true,
                   placeholder: 'e.g. Dell Latitude 5440',
                 },
-                ...(!editing && user?.role === 'ADMIN' ? [{
+                ...(user?.role === 'ADMIN' ? [{
                   name: 'userPassword', label: 'User Password', type: 'password', span: 3, optional: true,
                   maxLength: 500,
                   placeholder: 'Saved encrypted in Credentials',
-                  hint: 'Only Admins can add this here. View it later from the asset row’s Manage credentials action.',
+                  hint: 'Leave blank to keep the current password. Saved encrypted; only Admins can manage credentials.',
                 }] : []),
                 {
                   name: 'detail', label: 'Asset description', type: 'textarea', span: 3, optional: true,
