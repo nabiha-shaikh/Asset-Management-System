@@ -10,6 +10,10 @@ export default function AssetLabelsPage() {
   const sortedAssets = [...(assets || [])].sort((a, b) =>
     a.code.localeCompare(b.code)
   );
+  const labelPages = [];
+  for (let i = 0; i < sortedAssets.length; i += 9) {
+    labelPages.push(sortedAssets.slice(i, i + 9));
+  }
 
   return (
     <div className="asset-label-page">
@@ -44,15 +48,19 @@ export default function AssetLabelsPage() {
           </p>
 
           <div className="asset-qr-sheet">
-            {sortedAssets.map((asset) => (
-              <article className="asset-qr-label" key={asset.code}>
-                <AssetQrCode code={asset.code} size={100} />
-                <div className="asset-qr-label-text">
-                  <strong>{asset.code}</strong>
-                  <span>{asset.assetType?.name || 'Asset'}</span>
-                  <span>{asset.employee?.name ? `Employee: ${asset.employee.name}` : 'Unassigned'}</span>
-                </div>
-              </article>
+            {labelPages.map((page, pageIndex) => (
+              <div className="asset-qr-page" key={page[0]?.code || pageIndex}>
+                {page.map((asset) => (
+                  <article className="asset-qr-label" key={asset.code}>
+                    <AssetQrCode code={asset.code} size={100} />
+                    <div className="asset-qr-label-text">
+                      <strong>{asset.code}</strong>
+                      <span>{asset.assetType?.name || 'Asset'}</span>
+                      <span>{asset.employee?.name ? `Employee: ${asset.employee.name}` : 'Unassigned'}</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
             ))}
           </div>
         </>

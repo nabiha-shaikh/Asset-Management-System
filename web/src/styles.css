@@ -2469,6 +2469,12 @@ tr.total-row td {
 
 /* QR label preview on screen */
 .asset-qr-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.asset-qr-page {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
@@ -2568,7 +2574,7 @@ tr.total-row td {
   font-size: 11px;
 }
 
-/* A4 print layout: three columns and eight rows */
+/* Three columns and three rows per printed page */
 @media print {
   .asset-label-page .page-head,
   .asset-label-print-note {
@@ -2576,11 +2582,24 @@ tr.total-row td {
   }
 
   .asset-qr-sheet {
+    display: block !important;
+  }
+
+  .asset-qr-page {
     display: grid !important;
     grid-template-columns: repeat(3, 63.3mm);
-    grid-auto-rows: 33.9mm;
+    grid-template-rows: repeat(3, 33.9mm);
     justify-content: center;
     gap: 0;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .asset-qr-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 
   .asset-qr-label {
