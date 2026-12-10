@@ -14,9 +14,9 @@ export default function SignIn() {
 
   async function submit(e) {
     e.preventDefault();
+    const formData = new FormData(e.currentTarget);
     setBusy(true);
     setError(null);
-    const formData = new FormData(e.currentTarget);
 
     try {
       if (!challengeId) {
