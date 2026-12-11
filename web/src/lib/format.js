@@ -21,7 +21,7 @@ export const today = () => new Date().toISOString().slice(0, 10);
 
 export const STATUS = {
   ACTIVE:   { label: 'In service',   cls: 'ok' },
-  IDLE:     { label: 'Idle / store', cls: 'mute' },
+  IDLE:     { label: 'Not In Use', cls: 'mute' },
   REPAIR:   { label: 'Under repair', cls: 'warn' },
   TRANSIT:  { label: 'In transit',   cls: 'info' },
   SOLD:     { label: 'Sold',         cls: 'violet' },
