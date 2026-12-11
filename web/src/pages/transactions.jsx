@@ -185,7 +185,7 @@ export function RegisterAssetPage() {
                 employeeId: editing.employeeId || '',
                 procurementDate: editing.procurementDate ? String(editing.procurementDate).slice(0, 10) : '',
                 procureCompanyId: editing.procureCompanyId,
-                vendorId: editing.vendorId,
+                vendorId: editing.vendorId || '',
                 approvedById: editing.approvedById,
                 laptopName: editing.laptopName || '',
                 detail: editing.detail || '',
