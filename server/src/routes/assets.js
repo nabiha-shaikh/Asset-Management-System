@@ -251,13 +251,14 @@ router.post('/', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
  * are administrator only and require a written reason, which is appended to the
  * asset description as a permanent note.
  */
-const DESCRIPTIVE = ['detail', 'laptopName', 'officeLocation', 'employeeId', 'status', 'currentStationId', 'previousStationId', 'procureVoucherNo', 'vendorId', 'approvedById'];
+const DESCRIPTIVE = ['detail', 'laptopName', 'officeLocation', 'employeeId', 'status', 'currentStationId', 'previousStationId', 'procureVoucherNo', 'vendorId', 'approvedById', 'assetTypeId'];
 const VALUATION = ['cost', 'depRate', 'salvageValue', 'procurementDate'];
 
 const patchSchema = z.object({
   detail: z.string().trim().optional(),
   officeLocation: z.string().trim().min(1, 'Say where inside the station it sits.').optional(),
   employeeId: z.string().uuid().optional().or(z.literal('')),
+  assetTypeId: z.string().uuid('Select a category.').optional(),
   laptopName: z.string().trim().max(200).optional().or(z.literal('')),
   currentStationId: z.string().uuid('Select a station.').optional(),
   previousStationId: z.string().uuid().optional().or(z.literal('')),
@@ -286,6 +287,16 @@ router.patch('/:code', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res)
   if (!existing || !mayUse(req, existing.businessId)) throw notFound('Asset');
   if (!existing.active) {
     throw badRequest('This asset has left the live register. Reverse the disposal before editing it.');
+  }
+  if (data.assetTypeId !== undefined) {
+    const [type, business] = await Promise.all([
+      db.assetType.findUnique({ where: { id: data.assetTypeId }, select: { code: true, active: true } }),
+      db.business.findUnique({ where: { id: existing.businessId }, select: { short: true } }),
+    ]);
+    if (!type?.active) throw badRequest('Check the highlighted fields.', { assetTypeId: 'That category is no longer available.' });
+    if (!business || typeBusiness(type.code) !== business.short) {
+      throw badRequest('Check the highlighted fields.', { assetTypeId: 'Choose a category for the same business as this asset.' });
+    }
   }
 
   const touchesValuation = VALUATION.some((f) => {

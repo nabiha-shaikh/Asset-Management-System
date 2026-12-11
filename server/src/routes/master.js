@@ -161,6 +161,30 @@ const assetTypeSchema = z.object({
   depRate: z.coerce.number().min(0).max(100).optional(),
 });
 
+const assetTypeIdsSchema = z.array(z.string().uuid()).min(1).max(100)
+  .refine((ids) => new Set(ids).size === ids.length, 'Choose each category once.');
+
+async function loadAssetTypesForAction(req, ids) {
+  const types = await db.assetType.findMany({ where: { id: { in: [...new Set(ids)] } } });
+  if (types.length !== new Set(ids).size) throw notFound('Asset type');
+
+  const businessShorts = [...new Set(types.map((type) => type.code.slice(type.code.lastIndexOf('-') + 1)))];
+  const businesses = await db.business.findMany({
+    where: { short: { in: businessShorts } },
+    select: { id: true, short: true },
+  });
+  const businessByShort = new Map(businesses.map((business) => [business.short, business]));
+
+  for (const type of types) {
+    const short = type.code.slice(type.code.lastIndexOf('-') + 1);
+    const business = businessByShort.get(short);
+    if (!business) throw notFound('Business');
+    assertAllowed(req, business.id);
+  }
+
+  return types;
+}
+
 /** The part after the dash must be the code prefix of a business on file. */
 async function assertPrefixBusiness(code) {
   const owner = code.slice(code.lastIndexOf('-') + 1);
@@ -192,6 +216,80 @@ router.post('/asset-types', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req,
   }
 
   res.status(201).json(plain(await db.assetType.create({ data })));
+}));
+
+router.patch('/asset-types/rename', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
+  const data = parse(z.object({
+    assetTypeIds: assetTypeIdsSchema,
+    name: z.string().trim().min(2, 'Enter a category name.'),
+  }), req.body);
+  const types = await loadAssetTypesForAction(req, data.assetTypeIds);
+  if (types.some((type) => !type.active)) throw notFound('Asset type');
+
+  const result = await db.assetType.updateMany({
+    where: { id: { in: data.assetTypeIds }, active: true },
+    data: { name: data.name },
+  });
+  res.json({ updated: result.count });
+}));
+
+router.post('/asset-types/move-assets', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {
+  const moveSchema = z.object({
+    moves: z.array(z.object({
+      sourceTypeId: z.string().uuid(),
+      targetTypeId: z.string().uuid(),
+    })).min(1).max(100)
+      .refine((moves) => new Set(moves.map((move) => move.sourceTypeId)).size === moves.length, 'Choose each source category once.'),
+  });
+  const { moves } = parse(moveSchema, req.body);
+  const types = await loadAssetTypesForAction(req, moves.flatMap((move) => [move.sourceTypeId, move.targetTypeId]));
+  const typeById = new Map(types.map((type) => [type.id, type]));
+
+  for (const move of moves) {
+    const source = typeById.get(move.sourceTypeId);
+    const target = typeById.get(move.targetTypeId);
+    const sourceBusiness = source.code.slice(source.code.lastIndexOf('-') + 1);
+    const targetBusiness = target.code.slice(target.code.lastIndexOf('-') + 1);
+    if (!source.active || !target.active) throw notFound('Asset type');
+    if (source.id === target.id || source.name.trim().toLowerCase() === target.name.trim().toLowerCase()) {
+      throw badRequest('Choose a different category for the assets.');
+    }
+    if (sourceBusiness !== targetBusiness) {
+      throw badRequest('Assets can only be moved to a category for the same business.');
+    }
+  }
+
+  const moved = await db.$transaction(async (tx) => {
+    let count = 0;
+    for (const move of moves) {
+      const result = await tx.asset.updateMany({
+        where: { assetTypeId: move.sourceTypeId },
+        data: { assetTypeId: move.targetTypeId },
+      });
+      count += result.count;
+    }
+    return count;
+  });
+
+  res.json({ moved });
+}));
+
+router.post('/asset-types/delete-empty', requireRole('ADMIN'), wrap(async (req, res) => {
+  const { assetTypeIds } = parse(z.object({ assetTypeIds: assetTypeIdsSchema }), req.body);
+  const types = await loadAssetTypesForAction(req, assetTypeIds);
+  if (types.some((type) => !type.active)) throw notFound('Asset type');
+
+  const deleted = await db.$transaction(async (tx) => {
+    const referenced = await tx.asset.findFirst({
+      where: { assetTypeId: { in: assetTypeIds } },
+      select: { id: true },
+    });
+    if (referenced) throw badRequest('Move all assets to another category before deleting this category.');
+
+    return tx.assetType.deleteMany({ where: { id: { in: assetTypeIds }, active: true } });
+  });
+
+  res.json({ deleted: deleted.count });
 }));
 
 router.patch('/asset-types/:id', requireRole('ADMIN', 'CONTROLLER'), wrap(async (req, res) => {

@@ -24,6 +24,8 @@ export function RegisterAssetPage() {
   const [tick, setTick] = useState(0);
   const [editing, setEditing] = useState(null);
   const [selectedAssetCategory, setSelectedAssetCategory] = useState(null);
+  const [categoryAction, setCategoryAction] = useState(null);
+  const [categoryActionBusy, setCategoryActionBusy] = useState(false);
 
   const { data: assets, loading, error, reload } = useResource('/assets', { business, k: tick });
 
@@ -79,19 +81,83 @@ export function RegisterAssetPage() {
       const name = String(assetType.name || '').trim();
       if (!name) continue;
       const key = name.toLowerCase();
-      if (!categories.has(key)) categories.set(key, { key, name, typeIds: new Set(), count: 0 });
+      if (!categories.has(key)) categories.set(key, { key, name, typeIds: new Set(), types: [], count: 0 });
 
       const category = categories.get(key);
       category.typeIds.add(assetType.id);
+      category.types.push(assetType);
       category.count += assetCounts.get(assetType.id) || 0;
     }
 
     return [...categories.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [categoryBusinessShort, ref.assetTypes, registeredAssets]);
   const activeCategory = assetCategories.find((category) => category.key === selectedAssetCategory);
+  const categoryMoveTargets = categoryAction?.kind === 'move'
+    ? assetCategories.filter((target) =>
+      target.key !== categoryAction.category.key &&
+      categoryAction.category.types.every((sourceType) =>
+        target.types.some((targetType) =>
+          targetType.code.slice(targetType.code.lastIndexOf('-') + 1) ===
+          sourceType.code.slice(sourceType.code.lastIndexOf('-') + 1)
+        )
+      )
+    )
+    : [];
   const categoryAssets = activeCategory
     ? registeredAssets.filter((row) => activeCategory.typeIds.has(row.typeId))
     : [];
+  const canManageCategories = ['ADMIN', 'CONTROLLER'].includes(user?.role);
+  const canDeleteCategories = user?.role === 'ADMIN';
+
+  async function renameCategory(values) {
+    const category = categoryAction.category;
+    await api.patch('/master/asset-types/rename', {
+      assetTypeIds: [...category.typeIds],
+      name: values.name.trim(),
+    });
+    await Promise.all([ref.reload(), reload()]);
+    toast('Category updated', `${values.name.trim()} saved.`);
+    setCategoryAction(null);
+  }
+
+  async function moveCategoryAssets(values) {
+    const source = categoryAction.category;
+    const target = assetCategories.find((category) => category.key === values.targetCategory);
+    if (!target) throw new Error('Choose a destination category.');
+
+    const moves = source.types.map((sourceType) => ({
+      sourceTypeId: sourceType.id,
+      targetTypeId: target.types.find((targetType) =>
+        targetType.code.slice(targetType.code.lastIndexOf('-') + 1) ===
+        sourceType.code.slice(sourceType.code.lastIndexOf('-') + 1)
+      )?.id,
+    }));
+    if (moves.some((move) => !move.targetTypeId)) throw new Error('This category is not available for every business in this view.');
+
+    const result = await api.post('/master/asset-types/move-assets', { moves });
+    await Promise.all([ref.reload(), reload()]);
+    toast('Assets moved', `${result.moved} ${result.moved === 1 ? 'asset' : 'assets'} moved to ${target.name}.`);
+    setCategoryAction(null);
+  }
+
+  async function deleteCategory() {
+    if (!categoryAction) return;
+    setCategoryActionBusy(true);
+    try {
+      const { category } = categoryAction;
+      await api.post('/master/asset-types/delete-empty', {
+        assetTypeIds: [...category.typeIds],
+      });
+      await Promise.all([ref.reload(), reload()]);
+      toast('Category deleted', `${category.name} removed.`);
+      if (selectedAssetCategory === category.key) setSelectedAssetCategory(null);
+      setCategoryAction(null);
+    } catch (err) {
+      toast('Could not delete category', err.message, true);
+    } finally {
+      setCategoryActionBusy(false);
+    }
+  }
 
   return (
     <div>
@@ -270,23 +336,59 @@ export function RegisterAssetPage() {
         ) : (
           <Card title="All registered assets" sub="Choose a category to see its registered assets.">
             {assetCategories.length ? (
-              <div className="asset-category-grid">
-                {assetCategories.map((category) => (
-                  <button
-                    className="asset-category-card"
-                    key={category.key}
-                    type="button"
-                    onClick={() => setSelectedAssetCategory(category.key)}
-                  >
-                    <span className="asset-category-card-icon"><Icon.box /></span>
-                    <span className="asset-category-card-copy">
-                      <strong>{category.name}</strong>
-                      <small>{loading ? 'Loading assets...' : `${category.count} ${category.count === 1 ? 'asset' : 'assets'}`}</small>
-                    </span>
-                    <Icon.chev />
-                  </button>
-                ))}
-              </div>
+              <>
+                {error && (
+                  <div className="asset-category-load-error">
+                    Asset counts could not be loaded. Retry before moving or deleting categories.
+                    <button className="btn btn-sm" type="button" onClick={reload}>Try again</button>
+                  </div>
+                )}
+                <div className="asset-category-grid">
+                  {assetCategories.map((category) => (
+                    <div className="asset-category-card" key={category.key}>
+                      <button
+                        className="asset-category-open"
+                        type="button"
+                        onClick={() => setSelectedAssetCategory(category.key)}
+                      >
+                        <span className="asset-category-card-icon"><Icon.box /></span>
+                        <span className="asset-category-card-copy">
+                          <strong>{category.name}</strong>
+                          <small>{loading ? 'Loading assets...' : `${category.count} ${category.count === 1 ? 'asset' : 'assets'}`}</small>
+                        </span>
+                        <Icon.chev />
+                      </button>
+                      {canManageCategories && (
+                        <div className="asset-category-actions">
+                          <button className="btn btn-sm" type="button" onClick={() => setCategoryAction({ kind: 'edit', category })}>
+                            Edit
+                          </button>
+                          <button
+                            className="btn btn-sm"
+                            type="button"
+                            disabled={loading || Boolean(error) || !category.count}
+                            title={loading ? 'Wait for asset counts to load' : error ? 'Retry loading assets first' : category.count ? 'Move assets to another category' : 'This category has no assets to move'}
+                            onClick={() => setCategoryAction({ kind: 'move', category })}
+                          >
+                            Move assets
+                          </button>
+                          {canDeleteCategories && (
+                            <button
+                              className="btn btn-sm btn-danger"
+                              type="button"
+                              disabled={loading || Boolean(error) || Boolean(category.count)}
+                              title={loading ? 'Wait for asset counts to load' : error ? 'Retry loading assets first' : category.count ? 'Move all assets to another category before deleting' : 'Delete empty category'}
+                              onClick={() => setCategoryAction({ kind: 'delete', category })}
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
             ) : (
               <p className="asset-category-empty">
                 {ref.ready ? 'No asset categories are available yet.' : 'Loading categories...'}
@@ -295,6 +397,90 @@ export function RegisterAssetPage() {
           </Card>
         )}
       </div>
+      {categoryAction && (
+        <div className="modal-scrim">
+          <div className="modal" role="dialog" aria-modal="true" aria-label={`${categoryAction.kind} ${categoryAction.category.name} category`}>
+            <div className="modal-head">
+              <div>
+                <div className="eyebrow">{categoryAction.category.name}</div>
+                <h3>
+                  {categoryAction.kind === 'edit' ? 'Edit category'
+                    : categoryAction.kind === 'move' ? 'Move assets'
+                      : 'Delete category'}
+                </h3>
+              </div>
+              <button
+                className="icon-btn"
+                type="button"
+                disabled={categoryActionBusy}
+                onClick={() => setCategoryAction(null)}
+                aria-label="Close"
+              >
+                <Icon.x />
+              </button>
+            </div>
+            <div className="modal-body">
+              {categoryAction.kind === 'edit' && (
+                <Form
+                  key={`edit-${categoryAction.category.key}`}
+                  initial={{ name: categoryAction.category.name }}
+                  cardTitle="Category details"
+                  cardSub="Changing the category name does not change existing asset codes."
+                  submitLabel="Save category"
+                  fields={[
+                    { name: 'name', label: 'Category name', type: 'text', required: true, span: 3, placeholder: 'Enter category name' },
+                  ]}
+                  onSubmit={renameCategory}
+                />
+              )}
+              {categoryAction.kind === 'move' && (
+                categoryMoveTargets.length ? (
+                  <Form
+                    key={`move-${categoryAction.category.key}`}
+                    initial={{ targetCategory: '' }}
+                    cardTitle="Move all assets in this category"
+                    cardSub="Existing asset codes and transaction history will stay unchanged."
+                    submitLabel="Move assets"
+                    fields={[
+                      {
+                        name: 'targetCategory', label: 'Destination category', type: 'select', required: true,
+                        options: categoryMoveTargets.map((category) => ({
+                          value: category.key,
+                          label: `${category.name} (${category.count} ${category.count === 1 ? 'asset' : 'assets'})`,
+                        })),
+                        placeholder: 'Select a category',
+                      },
+                    ]}
+                    onSubmit={moveCategoryAssets}
+                  />
+                ) : (
+                  <div className="asset-category-empty">
+                    No other active category is available for every business in this view.
+                  </div>
+                )
+              )}
+              {categoryAction.kind === 'delete' && (
+                <div>
+                  <p>
+                    Delete the empty <b>{categoryAction.category.name}</b> category? This cannot be undone.
+                  </p>
+                  <p className="asset-category-empty">
+                    Categories with assets must be emptied by moving those assets to another category first.
+                  </p>
+                  <div className="asset-category-confirm-actions">
+                    <button className="btn" type="button" onClick={() => setCategoryAction(null)} disabled={categoryActionBusy}>
+                      Cancel
+                    </button>
+                    <button className="btn btn-danger" type="button" onClick={deleteCategory} disabled={categoryActionBusy}>
+                      {categoryActionBusy ? 'Deleting...' : 'Delete category'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
