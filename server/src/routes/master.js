@@ -553,7 +553,7 @@ router.get('/employees', wrap(async (req, res) => {
     include: {
       custodyOf: { select: { active: true, cost: true } },
       user: { select: { email: true, role: true, active: true } },
-      _count: { select: { arranged: true } },
+      _count: { select: { arranged: true, movedFrom: true, movedTo: true } },
     },
   });
 
@@ -565,6 +565,8 @@ router.get('/employees', wrap(async (req, res) => {
     liveAssetCount: e.custodyOf.filter((a) => a.active).length,
     custodyValue: e.custodyOf.filter((a) => a.active).reduce((s, a) => s + Number(a.cost), 0),
     jobsArranged: e._count.arranged,
+    movementCount: e._count.movedFrom + e._count.movedTo,
+    hasUserAccount: Boolean(e.user),
     // Read only here. Portal access is granted and revoked on the Users screen.
     hasPortalAccess: Boolean(e.user && e.user.active),
   })));

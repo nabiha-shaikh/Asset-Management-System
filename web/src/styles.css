@@ -414,6 +414,49 @@ a {
   gap: 10px;
 }
 
+.rail-theme {
+  padding: 10px 16px;
+  border-top: 1px solid var(--rail-line);
+}
+
+.rail-theme-label {
+  display: block;
+  margin: 0 0 6px 2px;
+  color: var(--rail-ink-dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.rail-theme-button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--rail-line);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, .04);
+  color: var(--rail-ink);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.rail-theme-button:hover {
+  border-color: rgba(255, 255, 255, .24);
+  background: rgba(255, 255, 255, .09);
+  color: #fff;
+}
+
+.rail-theme-button svg {
+  flex: 0 0 auto;
+}
+
 .rail-foot .who {
   flex: 1;
   min-width: 0

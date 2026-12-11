@@ -232,11 +232,28 @@ export function Shell({ user, onSignOut }) {
     for (const s of ref.stations || []) {
       if (s.name.toLowerCase().includes(q)) hits.push({ title: s.name, sub: `Station · ${s.city}`, to: '/reports/stations' });
     }
+    for (const e of ref.employees || []) {
+      if (
+        e.name.toLowerCase().includes(q) ||
+        e.email?.toLowerCase().includes(q) ||
+        e.empCode?.toLowerCase().includes(q)
+      ) {
+        const pages = ['Employee directory'];
+        if (e.assetCount > 0) {
+          pages.push('Register an asset', 'Asset details', 'Print QR labels', 'Asset master', 'Asset master detail');
+        }
+        if (e.liveAssetCount > 0 || e.movementCount > 0) pages.push('Move an asset');
+        if (e.movementCount > 0) pages.push('Asset movement');
+        if (e.hasUserAccount && user?.role === 'ADMIN') pages.push('Portal users');
+
+        hits.push({ title: e.name, pages, to: '/master/employees' });
+      }
+    }
     for (const [path, m] of Object.entries({ ...ROUTE_META, ...EQUIPMENT_ROUTE_META })) {
       if (m.label.toLowerCase().includes(q)) hits.push({ title: m.label, sub: `${m.group}${m.code ? ' · ' + m.code : ''}`, to: path });
     }
     return hits.slice(0, 10);
-  }, [query, ref.vendors, ref.stations]);
+  }, [query, ref.vendors, ref.stations, ref.employees, user?.role]);
 
   const initials = (user?.name || '?')
     .split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
@@ -325,6 +342,20 @@ export function Shell({ user, onSignOut }) {
             )}
           </nav>
 
+          <div className="rail-theme">
+            <span className="rail-theme-label">Theme</span>
+            <button
+              className="rail-theme-button"
+              type="button"
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            >
+              <Icon.sun />
+              <span>{theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}</span>
+            </button>
+          </div>
+
           <div className="rail-foot">
             <div className="avatar">{initials}</div>
             <div className="who">
@@ -375,7 +406,7 @@ export function Shell({ user, onSignOut }) {
                 <Icon.search />
                 <input
                   id="globalSearch" type="search" autoComplete="off"
-                  placeholder="Find an asset, vendor or code"
+                  placeholder="Find an asset, employee, vendor or code"
                   value={query} onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && query.trim().length >= 2) {
@@ -392,7 +423,7 @@ export function Shell({ user, onSignOut }) {
                         <div key={i} className="sr-item" onMouseDown={() => { navigate(r.to); setQuery(''); }}>
                           <div>
                             <div className="t">{r.title}</div>
-                            <div className="s">{r.sub}</div>
+                            <div className="s">{r.pages ? r.pages.join(' · ') : r.sub}</div>
                           </div>
                         </div>
                       ))
@@ -444,10 +475,6 @@ export function Shell({ user, onSignOut }) {
             </div>
             )}
 
-            <button className="icon-btn" title="Switch theme" aria-label="Switch theme"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-              <Icon.sun />
-            </button>
           </header>
 
           <main className="page">
