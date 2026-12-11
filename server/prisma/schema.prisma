@@ -194,7 +194,7 @@ model Asset {
   procurementDate   DateTime?   @db.Date
   procureCompanyId  String
   procureVoucherNo  String
-  vendorId          String
+  vendorId          String?
   approvedById      String
 
   cost              Decimal?    @db.Decimal(16, 2)
@@ -214,7 +214,7 @@ model Asset {
   currentStation  Station   @relation("AssetCurrentStation", fields: [currentStationId], references: [id])
   previousStation Station?  @relation("AssetPreviousStation", fields: [previousStationId], references: [id])
   employee        Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
-  vendor          Vendor    @relation(fields: [vendorId], references: [id])
+  vendor          Vendor?   @relation(fields: [vendorId], references: [id])
   approvedBy      Authority @relation(fields: [approvedById], references: [id])
 
   activities Activity[]

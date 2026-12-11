@@ -1,0 +1,1 @@
+ALTER TABLE "Asset" ALTER COLUMN "vendorId" DROP NOT NULL;
