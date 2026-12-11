@@ -858,6 +858,87 @@ a {
   align-items: start
 }
 
+.asset-category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.asset-category-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), transform .12s var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+.asset-category-card:hover {
+  border-color: var(--prussian-600);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  transform: translateY(-1px);
+}
+
+.asset-category-card-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  color: var(--prussian);
+}
+
+.asset-category-card-copy {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.asset-category-card-copy strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+}
+
+.asset-category-card-copy small,
+.asset-category-toolbar p,
+.asset-category-empty {
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+.asset-category-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.asset-category-toolbar h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.asset-category-toolbar p {
+  margin-top: 3px;
+}
+
+.asset-category-empty {
+  margin: 0;
+}
+
 @media (max-width:1180px) {
   .split {
     grid-template-columns: 1fr

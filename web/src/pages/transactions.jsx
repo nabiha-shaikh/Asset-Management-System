@@ -23,6 +23,7 @@ export function RegisterAssetPage() {
   const [values, setValues] = useState({});
   const [tick, setTick] = useState(0);
   const [editing, setEditing] = useState(null);
+  const [selectedAssetCategory, setSelectedAssetCategory] = useState(null);
 
   const { data: assets, loading, error, reload } = useResource('/assets', { business, k: tick });
 
@@ -60,6 +61,37 @@ export function RegisterAssetPage() {
     () => (assets || []).map(toRow),
     [assets]
   );
+
+  const categoryBusinessShort = business ? ref.businessById?.[business]?.short : '';
+  const assetCategories = useMemo(() => {
+    const categories = new Map();
+    const assetCounts = new Map();
+
+    for (const row of registeredAssets) {
+      assetCounts.set(row.typeId, (assetCounts.get(row.typeId) || 0) + 1);
+    }
+
+    for (const assetType of ref.assetTypes || []) {
+      const code = assetType.code || '';
+      const separator = code.lastIndexOf('-');
+      if (categoryBusinessShort && separator >= 0 && code.slice(separator + 1) !== categoryBusinessShort) continue;
+
+      const name = String(assetType.name || '').trim();
+      if (!name) continue;
+      const key = name.toLowerCase();
+      if (!categories.has(key)) categories.set(key, { key, name, typeIds: new Set(), count: 0 });
+
+      const category = categories.get(key);
+      category.typeIds.add(assetType.id);
+      category.count += assetCounts.get(assetType.id) || 0;
+    }
+
+    return [...categories.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [categoryBusinessShort, ref.assetTypes, registeredAssets]);
+  const activeCategory = assetCategories.find((category) => category.key === selectedAssetCategory);
+  const categoryAssets = activeCategory
+    ? registeredAssets.filter((row) => activeCategory.typeIds.has(row.typeId))
+    : [];
 
   return (
     <div>
@@ -217,12 +249,51 @@ export function RegisterAssetPage() {
       </div>
 
       <div style={{ marginTop: 18 }}>
-        <AssetRegister
-          title="All registered assets"
-          sub="Every asset in this register."
-          rows={registeredAssets} loading={loading} error={error} reload={reload}
-          compact refKit={ref} onEdit={startEdit}
-        />
+        {activeCategory ? (
+          <>
+            <div className="asset-category-toolbar">
+              <button className="btn btn-ghost" type="button" onClick={() => setSelectedAssetCategory(null)}>
+                <Icon.chev style={{ transform: 'rotate(180deg)' }} /> All categories
+              </button>
+              <div>
+                <h3>{activeCategory.name}</h3>
+                <p>{loading ? 'Loading assets...' : `${activeCategory.count} registered ${activeCategory.count === 1 ? 'asset' : 'assets'}`}</p>
+              </div>
+            </div>
+            <AssetRegister
+              title="All registered assets"
+              sub={activeCategory.name}
+              rows={categoryAssets} loading={loading} error={error} reload={reload}
+              compact refKit={ref} onEdit={startEdit}
+            />
+          </>
+        ) : (
+          <Card title="All registered assets" sub="Choose a category to see its registered assets.">
+            {assetCategories.length ? (
+              <div className="asset-category-grid">
+                {assetCategories.map((category) => (
+                  <button
+                    className="asset-category-card"
+                    key={category.key}
+                    type="button"
+                    onClick={() => setSelectedAssetCategory(category.key)}
+                  >
+                    <span className="asset-category-card-icon"><Icon.box /></span>
+                    <span className="asset-category-card-copy">
+                      <strong>{category.name}</strong>
+                      <small>{loading ? 'Loading assets...' : `${category.count} ${category.count === 1 ? 'asset' : 'assets'}`}</small>
+                    </span>
+                    <Icon.chev />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="asset-category-empty">
+                {ref.ready ? 'No asset categories are available yet.' : 'Loading categories...'}
+              </p>
+            )}
+          </Card>
+        )}
       </div>
     </div>
   );
