@@ -330,7 +330,10 @@ export function RegisterAssetPage() {
               title="All registered assets"
               sub={activeCategory.name}
               rows={categoryAssets} loading={loading} error={error} reload={reload}
-              compact refKit={ref} onEdit={startEdit}
+              compact
+              refKit={ref}
+              onEdit={startEdit}
+              showLaptopName={activeCategory.name.trim().toLowerCase() === 'computer accessories'}
             />
           </>
         ) : (

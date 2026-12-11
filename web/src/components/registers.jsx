@@ -201,7 +201,7 @@ export function DisposalRegister({ title, sub, refreshKey }) {
 /* ========================================================================== */
 /* Asset listing, shared by the entry page and the master report               */
 /* ========================================================================== */
-export function AssetRegister({ title, sub, rows, loading, error, reload, compact, refKit, onEdit }) {
+export function AssetRegister({ title, sub, rows, loading, error, reload, compact, refKit, onEdit, showLaptopName = true }) {
   const { label } = useScope();
   const { user } = useAuth();
   const canWrite = ['ADMIN', 'CONTROLLER'].includes(user?.role);
@@ -236,7 +236,11 @@ export function AssetRegister({ title, sub, rows, loading, error, reload, compac
   ];
 
   // The compact table leaves out acquired date and station.
-  const short = wide.filter((c) => c.key !== 'procurementDate' && c.key !== 'stationName');
+  const short = wide.filter((c) =>
+    c.key !== 'procurementDate' &&
+    c.key !== 'stationName' &&
+    (showLaptopName || c.key !== 'laptopName')
+  );
 
   return (
     <DataTable
